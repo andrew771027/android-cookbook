@@ -1,15 +1,7 @@
 import argparse
 from pathlib import Path
 
-from android_cookbook.activity_lifecycle import (
-    LifecycleError,
-    clear_logcat,
-    press_home,
-    wait_for_lifecycle_sequence,
-)
-
 from android_cookbook.activity_launch_diagnostics import (
-    LaunchError,
     LaunchObservation,
     LaunchType,
     finish_fixture_activity,
@@ -18,27 +10,30 @@ from android_cookbook.activity_launch_diagnostics import (
     launch_activity,
     wait_until,
 )
-
+from android_cookbook.activity_lifecycle import (
+    LifecycleError,
+    clear_logcat,
+    press_home,
+    wait_for_lifecycle_sequence,
+)
+from android_cookbook.activity_recreation import (
+    send_fixture_action,
+)
 from android_cookbook.process_recovery import (
     read_process_state_events,
     wait_for_process_state_event,
 )
-
-from android_cookbook.activity_recreation import (
-    send_fixture_action,
+from android_cookbook.startup_artifacts import (
+    collect_environment,
+    create_artifact_directory,
+    write_artifacts,
 )
-
 from android_cookbook.startup_performance import (
     BenchmarkConfig,
     InvalidScenarioError,
     run_benchmark,
 )
 
-from android_cookbook.startup_artifacts import (
-    collect_environment,
-    create_artifact_directory,
-    write_artifacts,
-)
 
 def execute_experiment(
     serial: str,
@@ -53,20 +48,20 @@ def execute_experiment(
         )
 
     except LifecycleError as exc:
-        raise InvalidScenarioError(
-            f"Lifecycle observation failed: {exc}"
-        ) from exc
+        raise InvalidScenarioError(f"Lifecycle observation failed: {exc}") from exc
 
-def _execute_experiment(serial: str, launch_type: LaunchType,) -> LaunchObservation:
+
+def _execute_experiment(
+    serial: str,
+    launch_type: LaunchType,
+) -> LaunchObservation:
 
     # Rest the previous experiment.
     force_stop_app(serial)
 
     if not wait_until(lambda: get_app_pid(serial) is None):
-        raise InvalidScenarioError(
-            "Previous process did not stop"
-        )
-    
+        raise InvalidScenarioError("Previous process did not stop")
+
     clear_logcat(serial)
 
     instance_before = None
@@ -95,9 +90,7 @@ def _execute_experiment(serial: str, launch_type: LaunchType,) -> LaunchObservat
         original_pid = get_app_pid(serial)
 
         if original_pid is None:
-            raise InvalidScenarioError(
-                "Initial process not found"
-            )
+            raise InvalidScenarioError("Initial process not found")
 
         if launch_type == LaunchType.WARM:
             finish_fixture_activity(serial)
@@ -115,17 +108,12 @@ def _execute_experiment(serial: str, launch_type: LaunchType,) -> LaunchObservat
 
             wait_for_lifecycle_sequence(
                 serial,
-                [
-                    "onPause",
-                    "onStop"
-                ],
+                ["onPause", "onStop"],
                 instance_id=instance_before,
             )
 
         if get_app_pid(serial) != original_pid:
-            raise InvalidScenarioError(
-                "Process disappeared during setup"
-            )
+            raise InvalidScenarioError("Process disappeared during setup")
 
     # Isolate the measurement window
     clear_logcat(serial)
@@ -133,14 +121,10 @@ def _execute_experiment(serial: str, launch_type: LaunchType,) -> LaunchObservat
     pid_before = get_app_pid(serial)
 
     if launch_type == LaunchType.COLD and pid_before is not None:
-        raise InvalidScenarioError(
-            "Cold-start process already exists"
-        )
+        raise InvalidScenarioError("Cold-start process already exists")
 
     if launch_type != LaunchType.COLD and pid_before is None:
-        raise InvalidScenarioError(
-            "Required process no longer exists"
-        )
+        raise InvalidScenarioError("Required process no longer exists")
 
     # Only this launch is measured
     result = launch_activity(serial)
@@ -189,9 +173,7 @@ def _execute_experiment(serial: str, launch_type: LaunchType,) -> LaunchObservat
     pid_after = get_app_pid(serial)
 
     if pid_after != observed.pid:
-        raise InvalidScenarioError(
-            "Observed Activity PID does not match current process"
-        )
+        raise InvalidScenarioError("Observed Activity PID does not match current process")
 
     return LaunchObservation(
         expected_type=launch_type,
@@ -203,10 +185,9 @@ def _execute_experiment(serial: str, launch_type: LaunchType,) -> LaunchObservat
         result=result,
     )
 
+
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Android startup benchmark"
-    )
+    parser = argparse.ArgumentParser(description="Android startup benchmark")
 
     parser.add_argument(
         "--serial",
@@ -215,7 +196,11 @@ def main() -> int:
 
     parser.add_argument(
         "--type",
-        choices=["cold", "warm", "hot",],
+        choices=[
+            "cold",
+            "warm",
+            "hot",
+        ],
         required=True,
     )
 
@@ -246,9 +231,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not args.serial.startswith("emulator-"):
-        parser.error(
-            "Use a dedicated Android Emulator"
-        )
+        parser.error("Use a dedicated Android Emulator")
 
     config = BenchmarkConfig(
         launch_type=LaunchType(args.type),
@@ -259,13 +242,16 @@ def main() -> int:
 
     environment = collect_environment(args.serial)
 
-    directory = create_artifact_directory(args.output, config.launch_type.value,)
+    directory = create_artifact_directory(
+        args.output,
+        config.launch_type.value,
+    )
 
     try:
 
         result = run_benchmark(
             config,
-            experiment=lambda launch_type : (execute_experiment(args.serial, launch_type,),)
+            experiment=lambda launch_type: execute_experiment(args.serial, launch_type),
         )
 
         write_artifacts(
@@ -285,10 +271,11 @@ def main() -> int:
         print(f"Median: {summary.total_time.median}")
         print(f"P95: {summary.total_time.p95}")
 
-        return 0 if summary.successful_runs == config.interval_seconds else 1
+        return 0 if summary.successful_runs == config.iterations else 1
 
     finally:
         force_stop_app(args.serial)
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

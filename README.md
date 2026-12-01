@@ -4,8 +4,9 @@ Learn to inspect Android devices with Android Debug Bridge (ADB) and Python. Thi
 covers device discovery, shell commands, system properties, package management,
 Activity Manager operations, Activity lifecycle observation, and rotation-driven Activity
 recreation, background process death, saved state recovery, and cold, warm, and hot
-launch diagnostics (v0.5.4). Tests include
-unit tests and checks that run on an emulator or physical device.
+launch diagnostics. With v0.5.5, you can repeat those startup scenarios and export
+timing statistics and per-run artifacts. The project includes unit tests and
+device integration tests.
 
 ## Before you begin
 
@@ -69,6 +70,19 @@ make exec_package_info
 
 The command requires `--package` and selects the first online device. See
 [Package manager](docs/receipes/v0.4-package-manager.md) for example output and app management helpers.
+
+## Measure startup performance
+
+On a dedicated emulator, build and install the fixture APK before running the
+benchmark. See the [startup performance recipe](docs/receipes/v0.5.5-startup-performance-analysis.md) for setup and verification.
+
+```bash
+make run_startup_benchmark ANDROID_SERIAL=emulator-5554
+```
+
+This target runs 3 warm-up launches and 30 measured cold launches, then writes
+CSV samples, JSON summaries and environment metadata, and raw output under
+`artifacts/startup/`. The recipe shows how to select warm or hot launches.
 
 ## Run tests
 
@@ -169,6 +183,7 @@ The Makefile exports `ANDROID_SERIAL`, defaulting to `emulator-5554`. Override i
 
 | Target | Behavior |
 | --- | --- |
+| `make run_startup_benchmark` | Measure 30 cold launches after 3 warm-up runs on the selected emulator |
 | `make build_apk` | Build and copy the fixture APK |
 | `make init_android_serial` | Print the selected serial |
 | `make cleanup_apk` | Uninstall the fixture if present; leave an absent package alone |
@@ -184,6 +199,10 @@ Build the fixture APK and prepare a dedicated emulator before running it.
 
 | Path | Contents |
 | --- | --- |
+| `examples/startup_benchmark.py` | Benchmark CLI and cold, warm, and hot scenario setup |
+| `src/android_cookbook/startup_performance.py` | Repeated runs, sample classification, and summary aggregation |
+| `src/android_cookbook/startup_statistics.py` | Descriptive timing statistics |
+| `src/android_cookbook/startup_artifacts.py` | Environment metadata and benchmark artifact export |
 | `src/android_cookbook/activity_launch_diagnostics.py` | Launch timing parsing, PID lookup, controlled launch assertions, and Displayed event parsing |
 | `src/android_cookbook/adb.py` | ADB execution and device discovery |
 | `src/android_cookbook/shell.py` | Shell commands and output handling |
@@ -219,6 +238,7 @@ Build the fixture APK and prepare a dedicated emulator before running it.
 - [v0.5.2: Recreate an Activity and restore state](docs/receipes/v0.5.2-activity-recreation.md)
 - [v0.5.3: Recover state after process death](docs/receipes/v0.5.3-process-death-recovery.md)
 - [v0.5.4: Diagnose cold, warm, and hot launches](docs/receipes/v0.5.4-activity-launch-diagnostics.md)
+- [v0.5.5: Measure Android startup performance](docs/receipes/v0.5.5-startup-performance-analysis.md)
 - [Roadmap](Roadmap.md)
 - [Commit checklist](CommitManual.md)
 

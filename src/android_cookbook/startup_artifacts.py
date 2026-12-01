@@ -51,7 +51,7 @@ def collect_environment(
             "os": platform.system(),
             "release": platform.release(),
             "architecture": platform.machine(),
-            "python": sys.versoin,
+            "python": sys.version,
         },
         "android": {
             "serial": serial,
@@ -144,7 +144,7 @@ def write_artifacts(
         "error",
     ]
 
-    with (directory / "sample.csv").open(
+    with (directory / "samples.csv").open(
         "w",
         encoding="utf-8",
         newline="",
@@ -164,13 +164,15 @@ def write_artifacts(
                 {
                     "run_id": sample.run_id,
                     "launch_type": sample.launch_type.value,
-                    "warmup": sample.status.value,
+                    "warmup": sample.warmup,
+                    "status": sample.status.value,
                     "reported_launch_state": launch.launch_state if launch else None,
                     "pid_before": sample.pid_before,
                     "pid_after": sample.pid_after,
                     "instance_before": sample.instance_before,
                     "instance_after": sample.instance_after,
                     "this_time_ms": launch.this_time_ms if launch else None,
+                    "total_time_ms": launch.total_time_ms if launch else None,
                     "wait_time_ms": launch.wait_time_ms if launch else None,
                     "host_elapsed_ms": launch.host_elapsed_ms if launch else None,
                     "error": sample.error,

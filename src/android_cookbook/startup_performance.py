@@ -59,7 +59,7 @@ class StartupSample:
     error: str | None = None
 
 
-@dataclass(fronzen=True)
+@dataclass(frozen=True)
 class BenchmarkSummary:
     launch_type: LaunchType
     requested_runs: int
@@ -124,12 +124,12 @@ def build_summary(
 
     return BenchmarkSummary(
         launch_type=config.launch_type,
-        requestes_runs=config.iterations,
+        requested_runs=config.iterations,
         warmup_runs=config.warmup_runs,
         successful_runs=len(successful),
         failed_runs=failed,
         invalid_runs=invalid,
-        success_rate=len(successful) / len(successful) if measured else 0.0,
+        success_rate=len(successful) / len(measured) if measured else 0.0,
         total_time=summarize(metric_values("total_time_ms")),
         wait_time=summarize(metric_values("wait_time_ms")),
         host_elapsed=summarize(metric_values("host_elapsed_ms")),

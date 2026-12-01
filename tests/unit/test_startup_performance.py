@@ -2,6 +2,7 @@ import pytest
 
 from android_cookbook.activity_launch_diagnostics import (
     LaunchError,
+    LaunchObservation,
     LaunchResult,
     LaunchType,
 )
@@ -29,7 +30,7 @@ def make_observation(
         raw_output="Status: ok",
     )
 
-    return LaunchResult(
+    return LaunchObservation(
         expected_type=launch_type,
         pid_before=None,
         pid_after=1234,
@@ -106,7 +107,7 @@ def test_field_run_is_preserved():
     outcomes = iter(
         [
             make_observation(300),
-            LaunchError("ADB timeount"),
+            LaunchError("ADB timeout"),
             make_observation(500),
         ]
     )

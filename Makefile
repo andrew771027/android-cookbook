@@ -10,7 +10,8 @@ export ANDROID_SERIAL
 	test \
 	test_unit \
 	test_integration \
-	test_all_integration
+	test_all_integration \
+	run_startup_benchmark \
 
 exec_device_info:
 	@PYTHONPATH=src poetry run python3 -m android_cookbook.device_info
@@ -44,3 +45,12 @@ test_integration:
 
 test_all_integration:
 	@PYTHONPATH=src poetry run pytest -v -m integration ./tests/integration
+
+run_startup_benchmark:
+# --type: cold, warm, hot
+	@PYTHONPATH=src poetry run python3 examples/startup_benchmark.py \
+  		--serial "$(ANDROID_SERIAL)" \
+  		--type cold \
+  		--iterations 30 \
+  		--warmup 3 \
+  		--interval 1

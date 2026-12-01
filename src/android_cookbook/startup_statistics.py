@@ -72,7 +72,7 @@ def summarize(
             minimum=None,
             maximum=None,
             mean=None,
-            mdeian=None,
+            median=None,
             p90=None,
             p95=None,
             stddev=None,
