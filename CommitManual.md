@@ -7,8 +7,8 @@ Review release checks as applicable.
 
 - [ ] Review the diff for unintended changes.
 - [ ] Check that tests cover any behavior you changed.
-- [ ] Rebuild the fixture APK with `./scripts/build-test-apk.sh`. For v0.5.4, confirm
-  the fixture version is `0.5.4` (`versionCode=6`) and `CookbookState` logs include `pid`; an older APK without it cannot satisfy the
+- [ ] Rebuild the fixture APK with `./scripts/build-test-apk.sh`. For v0.5.5, confirm
+  the reused fixture version is `0.5.4` (`versionCode=6`) and `CookbookState` logs include `pid`; an older APK without it cannot satisfy the
   process recovery parser even though the state marker remains v0.5.2.
 - [ ] Prepare an online dedicated emulator and remove any existing fixture installation.
 - [ ] Run `make test` to execute the full unit and integration suites, including destructive tests.
@@ -57,6 +57,12 @@ gracefully finishing, or backgrounding the fixture Activity. Warm and hot tests 
 the original process does not survive setup. Such skips are incomplete verification.
 Review the [v0.5.4 known limitations](docs/receipes/v0.5.4-activity-launch-diagnostics.md#known-limitations)
 before treating passing tests as complete launch validation.
+
+When manually verifying startup benchmarking, use the sample runs in the
+[v0.5.5 recipe](docs/receipes/v0.5.5-startup-performance-analysis.md#verify-the-benchmark).
+The startup integration test file is empty. `make test` still runs the startup
+unit tests and the existing launch diagnostics integration tests. Remove the
+manually installed fixture before starting the suite.
 
 Keep the emulator unlocked and avoid other automation during
 the run. Activity recreation tests also modify `accelerometer_rotation` and

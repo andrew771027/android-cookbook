@@ -40,6 +40,10 @@ The diagram shows the ADB execution paths for reports and Activity helpers. All 
 
 | Module | Responsibility |
 | --- | --- |
+| [`startup_benchmark.py`](../examples/startup_benchmark.py) | Select a scenario, prepare the fixture, run diagnostics, and write benchmark artifacts |
+| [`startup_performance.py`](../src/android_cookbook/startup_performance.py) | Execute repeated experiments, classify samples, and aggregate measured runs |
+| [`startup_statistics.py`](../src/android_cookbook/startup_statistics.py) | Validate timing values and calculate descriptive statistics |
+| [`startup_artifacts.py`](../src/android_cookbook/startup_artifacts.py) | Capture host and emulator metadata and write CSV, JSON, and raw output |
 | [`activity_launch_diagnostics.py`](../src/android_cookbook/activity_launch_diagnostics.py) | Parse optional launch timings and Displayed events, query a single PID, and validate controlled launch observations |
 | [`process_recovery.py`](../src/android_cookbook/process_recovery.py) | Parse PID-aware state events, poll process changes, resume launcher tasks, and validate recovery |
 | [`activity_recreation.py`](../src/android_cookbook/activity_recreation.py) | Parse state snapshots, poll predicates, control and restore rotation settings, and validate restored state |
@@ -304,6 +308,25 @@ verify retries and timeout behavior with a simulated clock.
 Unit tests cover valid cold, warm, and hot classifications, four invalid observations,
 and Displayed durations with and without seconds plus unrelated log lines. See the
 [v0.5.4 recipe](receipes/v0.5.4-activity-launch-diagnostics.md#run-the-tests) for commands.
+
+### Startup performance analysis
+
+The example CLI captures environment metadata, creates the experiment directory,
+and passes a device-backed experiment callback to `run_benchmark()`. The callback
+reuses launch diagnostics, lifecycle polling, and PID-aware state events to
+prepare and observe one launch. This callback interface lets unit tests supply
+observations and errors without invoking ADB.
+
+The runner places warm-ups and measured runs in the same result. It classifies
+known launch errors as failed and scenario validation errors as invalid. The
+summary aggregates each available timing from successful measured runs. The
+artifact writer then serializes the full sample list, summary, and environment
+metadata. Output is written after the run finishes, so an interrupted run
+can leave an empty experiment directory.
+
+Unit tests exercise the runner, statistics, and artifact writer. Device-side
+benchmark verification uses the CLI because the startup integration test file
+is empty. See [startup performance analysis](receipes/v0.5.5-startup-performance-analysis.md#verify-the-benchmark).
 
 ### Test APK build flow
 

@@ -174,7 +174,14 @@ tests skip if their process-survival preconditions are unavailable; a skip is in
 commit verification. See [Activity launch diagnostics](receipes/v0.5.4-activity-launch-diagnostics.md)
 for commands and current validation limitations.
 
-Teardown attempts force-stop and uninstallation, reporting cleanup failures. See the
+For v0.5.5 startup benchmarks, install the same v0.5.4 fixture APK manually on
+an unlocked, dedicated emulator. The benchmark uses the existing Python and
+ADB setup. It clears shared Logcat and leaves the fixture installed after the
+run. Use `make cleanup_apk` with the same `ANDROID_SERIAL` before running the
+integration suite. See the [startup performance recipe](receipes/v0.5.5-startup-performance-analysis.md#run-the-benchmark)
+for the installation command and CLI options.
+
+Test teardown attempts force-stop and uninstallation, reporting cleanup failures. See the
 [lifecycle recipe](receipes/v0.4.1-package-lifecycle.md) for commands and cleanup behavior.
 
 The state machine unit test uses Hypothesis with an in-memory fake (`100` examples,
