@@ -1,5 +1,7 @@
+import json
 import os
 import subprocess
+
 from pathlib import Path
 
 import pytest
@@ -115,3 +117,81 @@ def controlled_rotation(android_serial):
             android_serial,
             original,
         )
+
+@pytest.fixture
+def snapshot_factory(tmp_path):
+
+    def create(
+        name,
+        *,
+        median=1000.0,
+        p95=1200.0,
+        count=30,
+        successful=30,
+        failed=0,
+        invalid=0,
+        api_level="36",
+        launch_type="cold",
+        host_os="Darwin",
+    ):
+        directory = tmp_path / name
+        directory.mkdir()
+
+        requested = successful + failed + invalid
+
+        document = {
+            "schema_version": 1,
+            "timing_unit": "ms",
+            "percentile_method": "linear_type_7",
+            "stddev_method": "sample",
+            "config": {
+                "launch_type": launch_type,
+                "iterations": requested,
+                "warmup_runs": 3,
+                "interval_seconds": 1.0,
+            },
+            "summary":{
+                "launch_type": launch_type,
+                "requested_runs": requested,
+                "warmup_runs": 3,
+                "successful_runs": successful,
+                "failed_runs": failed,
+                "invalid_runs": failed,
+                "success_rate": successful / requested,
+                "total_time": {
+                    "count": count,
+                    "median": median,
+                    "p95": p95,
+                },
+            },
+        }
+
+        environment = {
+            "host": {
+                "os": host_os,
+                "release": "26.7",
+                "architecture": "x86_64"
+            },
+            "android": {
+                "serial": "emulator-5554",
+                "api_level": api_level,
+                "product": "sdk_gphone64_x86_64",
+                "abi": "x86_64",
+                "build_fingerprint": "fixture-build",
+            },
+        }
+
+        for filename, data in (
+            ("summary.json", document),
+            ("environment.json", environment),
+        ):
+
+            (directory / filename).write_text(
+                json.dumps(data),
+                encoding="utf-8",
+            )
+
+        return directory
+
+    return create
+            
