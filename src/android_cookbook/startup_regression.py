@@ -1,9 +1,8 @@
 import math
-
 from dataclasses import dataclass
-from enum import enum
+from enum import Enum
 
-from android_cookbook.startip_baseline import (
+from android_cookbook.startup_baseline import (
     BenchmarkSnapshot,
     compare_compatibility,
 )
@@ -20,6 +19,7 @@ class ThresholdMode(str, Enum):
     AND = "and"
     OR = "or"
 
+
 @dataclass(frozen=True)
 class Threshold:
     absolute_ms: float
@@ -33,14 +33,11 @@ class Threshold:
         ):
 
             if not math.isfinite(value) or value < 0:
-                raise ValueError(
-                    "Threshold must be finite and non-negative"
-                )
-            
+                raise ValueError("Threshold must be finite and non-negative")
+
         if not isinstance(self.mode, ThresholdMode):
-            raise ValueError(
-                "Invalid threshold mode"
-            )
+            raise ValueError("Invalid threshold mode")
+
 
 @dataclass(frozen=True)
 class MetricPolicy:
@@ -54,16 +51,10 @@ class MetricPolicy:
             "wait_time",
             "host_elapsed",
         }:
-            raise ValueError(
-                "Unsupporeted timing metric"
-            )
-        
-        if self.statistic not in {
-            "mean", "median", "pr90", "pr95"
-        }:
-            raise ValueError(
-                "Unsupported statistic"
-            )
+            raise ValueError("Unsupporeted timing metric")
+
+        if self.statistic not in {"mean", "median", "pr90", "pr95"}:
+            raise ValueError("Unsupported statistic")
 
 
 @dataclass(frozen=True)
@@ -74,29 +65,19 @@ class RegressionPolicy:
 
     def __post_init__(self):
         if not self.metric:
-            raise ValueError(
-                "At least one metric is required"
-            )
-        
-        if (type(self.min_samples) is not int or self.min_samples <= 0):
-            raise ValueError(
-                "min_samples must be positive"
-            )
-        
+            raise ValueError("At least one metric is required")
+
+        if type(self.min_samples) is not int or self.min_samples <= 0:
+            raise ValueError("min_samples must be positive")
+
         if not 0 <= self.min_success_rate <= 1:
-            raise ValueError(
-                "Invalid minimum success rate"
-            )
-        
-        keys = [
-            (rule.metric, rule.statistic) for rule in self.metric
-        ]
+            raise ValueError("Invalid minimum success rate")
+
+        keys = [(rule.metric, rule.statistic) for rule in self.metric]
 
         if len(keys) != len(set(keys)):
-            raise ValueError(
-                "Duplicate metric policies"
-            )
-    
+            raise ValueError("Duplicate metric policies")
+
 
 @dataclass(frozen=True)
 class MetricComparsion:
@@ -131,39 +112,34 @@ class RegressionReport:
     comparisons: tuple[MetricComparsion, ...]
     issues: tuple[str, ...]
 
+
 def calculate_delta(
-    baseline: float, 
+    baseline: float,
     candidate: float,
 ) -> tuple[float, float]:
 
     if not math.isfinite(baseline) or baseline <= 0:
-        raise ValueError(
-            "Baseline must be finite and positive"
-        )
-    
+        raise ValueError("Baseline must be finite and positive")
+
     if not math.isfinite(candidate) or candidate < 0:
-        raise ValueError(
-            "Candidate must be finite and non-negative"
-        )
-    
+        raise ValueError("Candidate must be finite and non-negative")
+
     delta_ms = candidate - baseline
     delta_percent = delta_ms / baseline * 100
 
     return delta_ms, delta_percent
+
 
 def exceeds(
     value: float,
     limit: float,
 ) -> bool:
     # Avoid floating-point boundary errors.
-    return (
-        value > limit
-        and not math.isclose(
-            value,
-            limit,
-            rel_tol=1e-12,
-            abs_tol=1e-12,
-        )
+    return value > limit and not math.isclose(
+        value,
+        limit,
+        rel_tol=1e-12,
+        abs_tol=1e-12,
     )
 
 
@@ -199,6 +175,7 @@ def classify_delta(
         return RegressionStatus.IMPROVED
 
     return RegressionStatus.PASS
+
 
 def compare_metric(
     baseline: BenchmarkSnapshot,
@@ -249,7 +226,8 @@ def compare_metric(
         (baseline, old_count),
         (candidate, new_count),
     ):
-        if (type(count) is not int
+        if (
+            type(count) is not int
             or count < min_samples
             or count > snapshot.summary["successful_runs"]
         ):
@@ -264,18 +242,18 @@ def compare_metric(
             reason="Timing metric unavailable",
         )
 
-    if any(
-        type(value) not in (int, float)
-        for value in (old_value, new_value)
-    ):
+    if any(type(value) not in (int, float) for value in (old_value, new_value)):
         return result(
             RegressionStatus.INCONCLUSIVE,
             reason="Invalid timing value type",
         )
 
     try:
-    
-        delta_ms, delta_percent = calculate_delta(old_value, new_value,)
+
+        delta_ms, delta_percent = calculate_delta(
+            old_value,
+            new_value,
+        )
 
     except ValueError as exc:
         return result(
@@ -300,10 +278,7 @@ def aggregate_status(
     comparsions: tuple[MetricComparsion, ...],
 ) -> RegressionStatus:
 
-    statuses = {
-        item.status
-        for item in comparsions
-    }
+    statuses = {item.status for item in comparsions}
 
     if RegressionStatus.REGRESSION in statuses:
         return RegressionStatus.REGRESSION
@@ -316,21 +291,23 @@ def aggregate_status(
 
     return RegressionStatus.PASS
 
+
 def analyze_regression(
     baseline: BenchmarkSnapshot,
     candidate: BenchmarkSnapshot,
     policy: RegressionPolicy,
 ) -> RegressionReport:
 
-    issues = compare_compatibility(baseline, candidate,)
+    issues = compare_compatibility(
+        baseline,
+        candidate,
+    )
 
     for name, snapshot in (
         ("baseline", baseline),
         ("candidate", candidate),
     ):
-        success_rate = snapshot.summary[
-            "success_rate"
-        ]
+        success_rate = snapshot.summary["success_rate"]
 
         if success_rate < policy.min_success_rate:
             issues.append(
@@ -350,7 +327,7 @@ def analyze_regression(
                 candidate,
                 rule,
                 min_samples=policy.min_samples,
-            ) 
+            )
             for rule in policy.metric
         )
 
@@ -359,14 +336,9 @@ def analyze_regression(
     return RegressionReport(
         launch_type=baseline.launch_type,
         status=status,
-        baseline_directory=str(
-            baseline.directory
-        ),
-        candidate_directory=str(
-            candidate.directory
-        ),
+        baseline_directory=str(baseline.directory),
+        candidate_directory=str(candidate.directory),
         policy=policy,
         comparisons=comparsions,
         issues=tuple(issues),
     )
-    

@@ -1,7 +1,6 @@
 import json
 import os
 import subprocess
-
 from pathlib import Path
 
 import pytest
@@ -118,6 +117,7 @@ def controlled_rotation(android_serial):
             original,
         )
 
+
 @pytest.fixture
 def snapshot_factory(tmp_path):
 
@@ -150,7 +150,7 @@ def snapshot_factory(tmp_path):
                 "warmup_runs": 3,
                 "interval_seconds": 1.0,
             },
-            "summary":{
+            "summary": {
                 "launch_type": launch_type,
                 "requested_runs": requested,
                 "warmup_runs": 3,
@@ -167,11 +167,7 @@ def snapshot_factory(tmp_path):
         }
 
         environment = {
-            "host": {
-                "os": host_os,
-                "release": "26.7",
-                "architecture": "x86_64"
-            },
+            "host": {"os": host_os, "release": "26.7", "architecture": "x86_64"},
             "android": {
                 "serial": "emulator-5554",
                 "api_level": api_level,
@@ -194,4 +190,3 @@ def snapshot_factory(tmp_path):
         return directory
 
     return create
-            

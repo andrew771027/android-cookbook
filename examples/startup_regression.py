@@ -1,7 +1,6 @@
 import argparse
 import json
 import sys
-
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,7 +10,6 @@ from android_cookbook.startup_baseline import (
     load_snapshot,
     read_json,
 )
-
 from android_cookbook.startup_regression import (
     MetricPolicy,
     RegressionPolicy,
@@ -28,6 +26,7 @@ EXIT_CODES = {
     RegressionStatus.INCONCLUSIVE: 2,
 }
 
+
 def load_policy(
     path: Path,
     launch_type: str,
@@ -39,9 +38,7 @@ def load_policy(
 
         scenario = data["scenario"][launch_type]
 
-        mode = ThresholdMode(
-            data.get("mode", "and")
-        )
+        mode = ThresholdMode(data.get("mode", "and"))
 
         metrics = tuple(
             MetricPolicy(
@@ -64,9 +61,7 @@ def load_policy(
         )
 
     except (KeyError, TypeError, ValueError) as exc:
-        raise BaselineError(
-            f"Invalid regression policy: {path}"
-        ) from exc
+        raise BaselineError(f"Invalid regression policy: {path}") from exc
 
 
 def write_report(
@@ -80,19 +75,22 @@ def write_report(
     )
 
     # Refuse to overwrite an existing report.
-    with output.open("x", encoding="utf-8",) as file:
-        json.dump(payload,
-                  file,
-                  indent=2,
-                  ensure_ascii=False,
-                  allow_nan=False,
-                  )
+    with output.open(
+        "x",
+        encoding="utf-8",
+    ) as file:
+        json.dump(
+            payload,
+            file,
+            indent=2,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
         file.write("\n")
 
+
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Startup regression analysis" \
-    )
+    parser = argparse.ArgumentParser(description="Startup regression analysis")
 
     parser.add_argument(
         "--baseline",
@@ -138,9 +136,7 @@ def main() -> int:
 
         payload = {
             "schema_version": 1,
-            "created_at": datetime.now(
-                timezone.utc
-            ).isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
             **asdict(report),
         }
 
@@ -150,10 +146,7 @@ def main() -> int:
         )
 
     except (BaselineError, OSError, ValueError) as exc:
-        print(
-            f"Analysis error: {exc}",
-            file=sys.stderr
-        )
+        print(f"Analysis error: {exc}", file=sys.stderr)
 
         return 3
 
@@ -164,23 +157,13 @@ def main() -> int:
         print(f"Issue: {issue}")
 
     for item in report.comparisons:
-        print(
-            f"{item.metric}.{item.statistic}"
-            f"{item.status.value.upper()}"
-        )
+        print(f"{item.metric}.{item.statistic}" f"{item.status.value.upper()}")
 
         if item.delta_ms is not None:
-            print(
-                f" Baseline: {item.baseline_value:.2f} ms"
-            )
+            print(f" Baseline: {item.baseline_value:.2f} ms")
 
-            print(
-                f"  Candidate: {item.candidate_value:.2f} ms"
-            )
-            print(
-                f"  Delta: {item.delta_ms:+.2f} ms"
-                f"({item.delta_present:+.2f}%)"
-            )
+            print(f"  Candidate: {item.candidate_value:.2f} ms")
+            print(f"  Delta: {item.delta_ms:+.2f} ms" f"({item.delta_present:+.2f}%)")
 
         if item.reason:
             print(f" Reason: {item.reason}")
@@ -188,6 +171,7 @@ def main() -> int:
     print(f"Report: {args.output}")
 
     return EXIT_CODES[report.status]
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
