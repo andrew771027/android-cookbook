@@ -8,6 +8,7 @@ from android_cookbook.startup_baseline import (
     load_snapshot,
 )
 
+
 def test_load_snapshot(snapshot_factory):
     directory = snapshot_factory("baseline")
 
@@ -17,17 +18,17 @@ def test_load_snapshot(snapshot_factory):
     assert snapshot.summary["successful_runs"] == 30
     assert snapshot.summary["total_time"]["median"] == 1000
 
+
 def test_missing_summary(tmp_path):
     with pytest.raises(BaselineError):
         load_snapshot(tmp_path)
+
 
 def test_invalid_json(snapshot_factory):
     directory = snapshot_factory("baseline")
     path = directory / "summary.json"
 
-    document = json.loads(
-        path.read_text(encoding="utf-8")
-    )
+    document = json.loads(path.read_text(encoding="utf-8"))
 
     document["schema_version"] = 990
 
@@ -42,10 +43,9 @@ def test_invalid_json(snapshot_factory):
     ):
         load_snapshot(directory)
 
+
 def test_compatible_snapshots(snapshot_factory):
-    baseline = load_snapshot(
-        snapshot_factory("baseline")
-    )
+    baseline = load_snapshot(snapshot_factory("baseline"))
 
     candidate = load_snapshot(
         snapshot_factory(
@@ -54,10 +54,13 @@ def test_compatible_snapshots(snapshot_factory):
         )
     )
 
-    assert compare_compatibility(
-        baseline,
-        candidate,
-    ) == []
+    assert (
+        compare_compatibility(
+            baseline,
+            candidate,
+        )
+        == []
+    )
 
 
 @pytest.mark.parametrize(
@@ -74,17 +77,15 @@ def test_compatible_snapshots(snapshot_factory):
         (
             {"launch_type": "warm"},
             "launch_type",
-        )
-    ]
+        ),
+    ],
 )
 def test_incompatible_snapshots(
     snapshot_factory,
     overrides,
     expected_issue,
 ):
-    baseline = load_snapshot(
-        snapshot_factory("baseline")
-    )
+    baseline = load_snapshot(snapshot_factory("baseline"))
 
     candidate = load_snapshot(
         snapshot_factory(
@@ -98,25 +99,19 @@ def test_incompatible_snapshots(
         candidate,
     )
 
-    assert any(
-        expected_issue in issue
-        for issue in issues
-    )
+    assert any(expected_issue in issue for issue in issues)
+
 
 def test_missing_environemnt_metadata(
     snapshot_factory,
 ):
-    baseline = load_snapshot(
-        snapshot_factory("baseline")
-    )
+    baseline = load_snapshot(snapshot_factory("baseline"))
 
     directory = snapshot_factory("candidate")
 
     path = directory / "environment.json"
 
-    environment = json.loads(
-        path.read_text(encoding="utf-8")
-    )
+    environment = json.loads(path.read_text(encoding="utf-8"))
 
     del environment["android"]["abi"]
 
@@ -140,9 +135,7 @@ def test_inconsistent_run_counts(snapshot_factory):
 
     path = directory / "summary.json"
 
-    document = json.loads(
-        path.read_text(encoding="utf-8")
-    )
+    document = json.loads(path.read_text(encoding="utf-8"))
 
     document["summary"]["failed_runs"] = 5
 
@@ -151,5 +144,8 @@ def test_inconsistent_run_counts(snapshot_factory):
         encoding="utf-8",
     )
 
-    with pytest.raises(BaselineError, match="Inconsistent run counts",):
+    with pytest.raises(
+        BaselineError,
+        match="Inconsistent run counts",
+    ):
         load_snapshot(directory)

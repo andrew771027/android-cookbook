@@ -1,7 +1,6 @@
 import pytest
 
 from android_cookbook.startup_baseline import load_snapshot
-
 from android_cookbook.startup_regression import (
     MetricPolicy,
     RegressionPolicy,
@@ -12,6 +11,7 @@ from android_cookbook.startup_regression import (
     calculate_delta,
     classify_delta,
 )
+
 
 def make_policy(
     min_samples=30,
@@ -40,17 +40,20 @@ def make_policy(
         min_success_rate=min_success_rate,
     )
 
+
 def test_calculate_delta():
     absolute, relative = calculate_delta(baseline=1000, candidate=1150)
 
     assert absolute == 150
     assert relative == pytest.approx(15)
 
-def test_calculate_delta():
+
+def test_negative_delta():
     absolute, relative = calculate_delta(baseline=1000, candidate=800)
 
     assert absolute == -200
     assert relative == pytest.approx(-20)
+
 
 @pytest.mark.parametrize(
     "baseline, candidate",
@@ -68,6 +71,7 @@ def test_invalud_delta_inputs(
 ):
     with pytest.raises(ValueError):
         calculate_delta(baseline, candidate)
+
 
 @pytest.mark.parametrize(
     "candidate, expected",
@@ -96,12 +100,13 @@ def test_threshold_classification(
 
     assert classify_delta(absolute, relative, threshold) == expected
 
+
 @pytest.mark.parametrize(
     "mode, expected",
     [
         (ThresholdMode.AND, RegressionStatus.PASS),
         (ThresholdMode.OR, RegressionStatus.REGRESSION),
-    ]
+    ],
 )
 def test_threshold_mode(mode, expected):
     threshold = Threshold(
@@ -116,10 +121,9 @@ def test_threshold_mode(mode, expected):
 
     assert classify_delta(absolute, relative, threshold) == expected
 
+
 def test_full_regression(snapshot_factory):
-    baseline = load_snapshot(
-        snapshot_factory("baseline")
-    )
+    baseline = load_snapshot(snapshot_factory("baseline"))
 
     candidate = load_snapshot(
         snapshot_factory(
@@ -130,19 +134,18 @@ def test_full_regression(snapshot_factory):
     )
 
     report = analyze_regression(
-        baseline,
-        candidate,
-        make_policy(),
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy(),
     )
 
     assert report.status == RegressionStatus.REGRESSION
     assert report.comparisons[0].delta_ms == 300
     assert report.comparisons[0].delta_percent == pytest.approx(30)
 
+
 def test_full_improvement(snapshot_factory):
-    baseline = load_snapshot(
-        snapshot_factory("baseline")
-    )
+    baseline = load_snapshot(snapshot_factory("baseline"))
 
     candidate = load_snapshot(
         snapshot_factory(
@@ -152,7 +155,136 @@ def test_full_improvement(snapshot_factory):
         )
     )
 
-    report = analyze_regression(baseline=baseline, candidate=candidate, policy=make_policy(),)
+    report = analyze_regression(
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy(),
+    )
 
     assert report.status == RegressionStatus.IMPROVED
 
+
+def test_p95_regression_overrides_median_improvement(
+    snapshot_factory,
+):
+    baseline = load_snapshot(snapshot_factory("baseline"))
+
+    candidate = load_snapshot(
+        snapshot_factory(
+            "candidate",
+            median=800,
+            p95=1600,
+        )
+    )
+
+    report = analyze_regression(
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy(),
+    )
+
+    assert report.comparisons[0].status == RegressionStatus.IMPROVED
+
+    assert report.comparisons[1].status == RegressionStatus.REGRESSION
+
+    assert report.status == RegressionStatus.REGRESSION
+
+
+def test_insufficient_samples(snapshot_factory):
+    baseline = load_snapshot(snapshot_factory("baseline"))
+
+    candidate = load_snapshot(
+        snapshot_factory(
+            "candidate",
+            count=10,
+        )
+    )
+
+    report = analyze_regression(
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy(),
+    )
+
+    assert report.status == RegressionStatus.INCONCLUSIVE
+
+
+def test_zero_baseline(snapshot_factory):
+    baseline = load_snapshot(
+        snapshot_factory(
+            "baseline",
+            median=0,
+            p95=0,
+        )
+    )
+
+    candidate = load_snapshot(snapshot_factory("candidate"))
+
+    report = analyze_regression(
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy,
+    )
+
+    assert report.status == RegressionStatus.INCONCLUSIVE
+
+
+def test_low_success_rate(snapshot_factory):
+    baseline = load_snapshot(snapshot_factory("baseline"))
+
+    candidate = load_snapshot(
+        snapshot_factory(
+            "candidate",
+            successful=25,
+            failed=5,
+            count=25,
+        )
+    )
+
+    report = analyze_regression(
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy(),
+    )
+
+    assert report.status == RegressionStatus.INCONCLUSIVE
+
+    assert any("Success rate" in issue for issue in report.issues)
+
+
+def test_incompatible_environment(snapshot_factory):
+    baseline = load_snapshot(snapshot_factory("baseline"))
+
+    candidate = load_snapshot(
+        snapshot_factory(
+            "candidate",
+            api_level="35",
+        )
+    )
+
+    report = analyze_regression(
+        baseline=baseline,
+        candidate=candidate,
+        policy=make_policy(),
+    )
+
+    assert report.status == RegressionStatus.INCONCLUSIVE
+    assert report.comparisons == ()
+    assert report.issues
+
+
+@pytest.mark.parametrize(
+    "absolute, relative",
+    [
+        (-1, 10),
+        (100, -1),
+        (float("nan"), 10),
+        (100, float("inf")),
+    ],
+)
+def test_invalid_threshold(absolute, relative):
+    with pytest.raises(ValueError):
+        Threshold(
+            absolute_ms=absolute,
+            relative_percent=relative,
+        )

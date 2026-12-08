@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from android_cookbook.package_manager import (install_apk, package_exists,)
+from android_cookbook.package_manager import (
+    install_apk,
+    package_exists,
+)
 
 pytestmark = [
     pytest.mark.integration,
@@ -37,6 +40,7 @@ def benchmark_app(
     )
 
     return package_name
+
 
 @pytest.mark.parametrize(
     "launch_type",
@@ -88,9 +92,7 @@ def test_startup_benchmark_pipeline(
     assert (artifact_dir / "summary.json").exists()
     assert (artifact_dir / "environment.json").exists()
 
-    summary = json.loads(
-        (artifact_dir / "summary.json").read_text(encoding="utf-8")
-    )["summary"]
+    summary = json.loads((artifact_dir / "summary.json").read_text(encoding="utf-8"))["summary"]
 
     with (artifact_dir / "samples.csv").open(
         encoding="utf-8",
@@ -109,11 +111,7 @@ def test_startup_benchmark_pipeline(
 
     # Verify the experiment succeeded.
     assert completed.returncode == 0, (
-        completed.stdout
-        + "\n"
-        + completed.stderr
-        + "\n"
-        + str(summary)
+        completed.stdout + "\n" + completed.stderr + "\n" + str(summary)
     )
 
     assert summary("successful_runs") == 3
