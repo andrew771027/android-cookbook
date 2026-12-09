@@ -223,7 +223,7 @@ def test_zero_baseline(snapshot_factory):
     report = analyze_regression(
         baseline=baseline,
         candidate=candidate,
-        policy=make_policy,
+        policy=make_policy(),
     )
 
     assert report.status == RegressionStatus.INCONCLUSIVE
@@ -249,7 +249,7 @@ def test_low_success_rate(snapshot_factory):
 
     assert report.status == RegressionStatus.INCONCLUSIVE
 
-    assert any("Success rate" in issue for issue in report.issues)
+    assert any("success rate" in issue for issue in report.issues)
 
 
 def test_incompatible_environment(snapshot_factory):

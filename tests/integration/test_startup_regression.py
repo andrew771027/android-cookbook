@@ -69,7 +69,7 @@ def test_regression_cli(
             "--candidate",
             str(candidate),
             "--policy",
-            str(PROJECT_ROOT / "benchmark" / "policies" / "startup_thresholds.json"),
+            str(PROJECT_ROOT / "benchmarks" / "policies" / "startup_thresholds.json"),
             "--output",
             str(output),
         ],

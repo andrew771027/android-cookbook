@@ -249,6 +249,21 @@ def test_launch_activity_command_and_timing(monkeypatch):
     assert result.host_elapsed_ms == 500.0
 
 
+def test_launch_activity_reports_android_error_on_stdout(monkeypatch):
+    monkeypatch.setattr(
+        ald.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=1,
+            stdout="Starting: Intent\nError: Activity class does not exist.\n",
+            stderr="",
+        ),
+    )
+
+    with pytest.raises(LaunchError, match="Error: Activity class does not exist"):
+        ald.launch_activity("emulator-5554")
+
+
 def test_launch_activity_timeout(monkeypatch):
 
     def fake_run(command, **kwargs):

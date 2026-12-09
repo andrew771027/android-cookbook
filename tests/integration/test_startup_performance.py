@@ -114,7 +114,7 @@ def test_startup_benchmark_pipeline(
         completed.stdout + "\n" + completed.stderr + "\n" + str(summary)
     )
 
-    assert summary("successful_runs") == 3
+    assert summary["successful_runs"] == 3
 
     # Host elapsed must exist for every valid launch.
     assert summary["host_elapsed"]["count"] == 3
