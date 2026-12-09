@@ -54,7 +54,7 @@ def android_serial() -> str:
 @pytest.fixture(scope="session")
 def test_apk() -> Path:
 
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path(__file__).resolve().parents[1]
 
     apk = project_root / "tests" / "fixtures" / "test-app" / "cookbook-test-app.apk"
 
@@ -156,7 +156,7 @@ def snapshot_factory(tmp_path):
                 "warmup_runs": 3,
                 "successful_runs": successful,
                 "failed_runs": failed,
-                "invalid_runs": failed,
+                "invalid_runs": invalid,
                 "success_rate": successful / requested,
                 "total_time": {
                     "count": count,

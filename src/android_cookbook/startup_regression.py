@@ -53,7 +53,7 @@ class MetricPolicy:
         }:
             raise ValueError("Unsupporeted timing metric")
 
-        if self.statistic not in {"mean", "median", "pr90", "pr95"}:
+        if self.statistic not in {"mean", "median", "p90", "p95"}:
             raise ValueError("Unsupported statistic")
 
 

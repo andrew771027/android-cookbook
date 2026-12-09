@@ -36,7 +36,7 @@ def load_policy(
 
     try:
 
-        scenario = data["scenario"][launch_type]
+        scenario = data["scenarios"][launch_type]
 
         mode = ThresholdMode(data.get("mode", "and"))
 
@@ -55,13 +55,13 @@ def load_policy(
         )
 
         return RegressionPolicy(
-            metrics=metrics,
+            metric=metrics,
             min_samples=data["min_samples"],
             min_success_rate=data["min_success_rate"],
         )
 
     except (KeyError, TypeError, ValueError) as exc:
-        raise BaselineError(f"Invalid regression policy: {path}") from exc
+        raise BaselineError(f"Invalid regression policy: {path}: {exc}") from exc
 
 
 def write_report(
@@ -157,13 +157,13 @@ def main() -> int:
         print(f"Issue: {issue}")
 
     for item in report.comparisons:
-        print(f"{item.metric}.{item.statistic}" f"{item.status.value.upper()}")
+        print(f"{item.metric}.{item.statistic}: {item.status.value.upper()}")
 
         if item.delta_ms is not None:
             print(f" Baseline: {item.baseline_value:.2f} ms")
 
             print(f"  Candidate: {item.candidate_value:.2f} ms")
-            print(f"  Delta: {item.delta_ms:+.2f} ms" f"({item.delta_present:+.2f}%)")
+            print(f"  Delta: {item.delta_ms:+.2f} ms ({item.delta_percent:+.2f}%)")
 
         if item.reason:
             print(f" Reason: {item.reason}")
