@@ -43,6 +43,9 @@ The diagram shows the ADB execution paths for reports and Activity helpers. All 
 | [`startup_benchmark.py`](../examples/startup_benchmark.py) | Select a scenario, prepare the fixture, run diagnostics, and write benchmark artifacts |
 | [`startup_performance.py`](../src/android_cookbook/startup_performance.py) | Execute repeated experiments, classify samples, and aggregate measured runs |
 | [`startup_statistics.py`](../src/android_cookbook/startup_statistics.py) | Validate timing values and calculate descriptive statistics |
+| [`startup_baseline.py`](../src/android_cookbook/startup_baseline.py) | Load benchmark snapshots and compare experiment and environment metadata |
+| [`startup_regression.py`](../src/android_cookbook/startup_regression.py) | Validate sample quality, calculate deltas, and apply regression policy |
+| [Regression CLI](../examples/startup_regression.py) | Load the scenario policy, write the JSON report, and return a status code |
 | [`startup_artifacts.py`](../src/android_cookbook/startup_artifacts.py) | Capture host and emulator metadata and write CSV, JSON, and raw output |
 | [`activity_launch_diagnostics.py`](../src/android_cookbook/activity_launch_diagnostics.py) | Parse optional launch timings and Displayed events, query a single PID, and validate controlled launch observations |
 | [`process_recovery.py`](../src/android_cookbook/process_recovery.py) | Parse PID-aware state events, poll process changes, resume launcher tasks, and validate recovery |
@@ -98,7 +101,7 @@ strips its output. `get_all_properties(serial)` runs `getprop` once and parses t
 `collect_device_properties(serial)` makes eight separate property reads and returns
 `DeviceProperties`. It converts `sdk_level` with `int()` and leaves the other values as
 strings. It does not cache results or use the bulk listing. See the
-[property reference](receipes/v0.3-properties.md#common-properties) for field mappings.
+[property reference](recipes/v0.3-properties.md#common-properties) for field mappings.
 
 The older `adb.get_property(serial, property_name)` calls `run_adb()` directly. It remains
 in use by `collect_device_info()` and the v0.1 tests.
@@ -145,7 +148,7 @@ Both return stripped standard output. They do not catch command failures.
 
 `PackageInfo` and `PackagePath` are frozen dataclasses. Fields cannot be reassigned,
 though the list stored in `PackagePath.paths` can still be modified.
-See the [package recipe](receipes/v0.4-package-manager.md) for commands and return values.
+See the [package recipe](recipes/v0.4-package-manager.md) for commands and return values.
 
 ### Package lifecycle
 
@@ -159,7 +162,7 @@ stripped output to equal `Success`.
 The helper does not assert success, validate the APK package name, or provide a CLI.
 Exceptions pass through, and there is no guaranteed cleanup if a command raises before
 uninstallation. Integration fixtures provide separate setup and teardown around tests.
-See the [lifecycle recipe](receipes/v0.4.1-package-lifecycle.md) for fields and examples.
+See the [lifecycle recipe](recipes/v0.4.1-package-lifecycle.md) for fields and examples.
 
 ### Activity Manager
 
@@ -185,7 +188,7 @@ accepts a single relative activity name such as `.MainActivity`. The current reg
 use `[A-Za-z0-0_]` for trailing characters in package segments after the first and in
 activity names, so digits 1–9 are rejected there. Fully qualified activity names and
 nested relative names are also rejected. These are implementation limits, not a complete
-Android component-name validator. See the [recipe](receipes/v0.5.0-activity-manager.md).
+Android component-name validator. See the [recipe](recipes/v0.5.0-activity-manager.md).
 
 ### Activity lifecycle observation
 
@@ -214,7 +217,7 @@ deadline. Negative observation timeouts and nonpositive intervals raise `ValueEr
 fixture component with `--activity-single-top --ez cookbook_finish true`. The foreground
 Activity handles this extra in `onNewIntent()` and calls `finish()`. Force-stop does
 not supply an equivalent callback guarantee. These helpers provide no CLI.
-See the [v0.5.1 recipe](receipes/v0.5.1-activity-lifecycle.md) for commands and limitations.
+See the [v0.5.1 recipe](recipes/v0.5.1-activity-lifecycle.md) for commands and limitations.
 
 ### Activity recreation
 
@@ -244,7 +247,7 @@ per-instance lifecycle sequences;
 the other checks recreation and continued package installation. These tests do not
 assert PID continuity or read settings back after teardown. Unit tests cover parsing,
 restoration invariants, rotation command construction, capture/restore behavior, polling,
-timeout, and increment command extras. See [Activity recreation](receipes/v0.5.2-activity-recreation.md).
+timeout, and increment command extras. See [Activity recreation](recipes/v0.5.2-activity-recreation.md).
 
 ### Process death and state recovery
 
@@ -276,8 +279,8 @@ before a fresh launch, increments, presses Home, and waits for saved state. Reco
 has no intervening force-stop. If `am kill` does not remove the process within 10 seconds,
 the tests skip; that is incomplete commit verification. Shared fixtures install the
 rebuilt APK, clear Logcat, then force-stop and uninstall during teardown.
-See [Process recovery](receipes/v0.5.3-process-death-recovery.md) and the
-[rotation root cause and solution](receipes/v0.5.2-activity-recreation.md#v053-rotation-fix-root-cause-and-solution).
+See [Process recovery](recipes/v0.5.3-process-death-recovery.md) and the
+[rotation root cause and solution](recipes/v0.5.2-activity-recreation.md#v053-rotation-fix-root-cause-and-solution).
 
 ### Activity launch diagnostics
 
@@ -307,7 +310,7 @@ verify retries and timeout behavior with a simulated clock.
 
 Unit tests cover valid cold, warm, and hot classifications, four invalid observations,
 and Displayed durations with and without seconds plus unrelated log lines. See the
-[v0.5.4 recipe](receipes/v0.5.4-activity-launch-diagnostics.md#run-the-tests) for commands.
+[v0.5.4 recipe](recipes/v0.5.4-activity-launch-diagnostics.md#run-the-tests) for commands.
 
 ### Startup performance analysis
 
@@ -324,9 +327,23 @@ artifact writer then serializes the full sample list, summary, and environment
 metadata. Output is written after the run finishes, so an interrupted run
 can leave an empty experiment directory.
 
-Unit tests exercise the runner, statistics, and artifact writer. Device-side
-benchmark verification uses the CLI because the startup integration test file
-is empty. See [startup performance analysis](receipes/v0.5.5-startup-performance-analysis.md#verify-the-benchmark).
+Unit tests exercise the runner, statistics, and artifact writer. Device
+integration tests run the CLI for cold, warm, and hot launches and check the
+exported artifacts. See [startup performance analysis](recipes/v0.5.5-startup-performance-analysis.md#verify-the-benchmark).
+
+### Startup regression analysis
+
+The regression CLI loads `summary.json` and `environment.json` from the baseline
+and candidate experiment directories. `startup_baseline` validates each
+snapshot's schema, timing unit, launch type, and run counts. The CLI selects
+thresholds by the baseline launch type.
+
+`startup_regression` checks compatibility and success rates before comparing
+individual statistics. Each comparison checks the sample count and timing
+values, calculates the signed deltas, and applies the policy. The CLI writes
+the resulting report as JSON and maps the overall status to an exit code.
+This path requires only saved artifacts. See
+[Startup regression analysis](recipes/v0.5.6-startup-regression-analysis.md).
 
 ### Test APK build flow
 
@@ -336,7 +353,7 @@ project, then copies `app/build/outputs/apk/debug/app-debug.apk` to
 `tests/fixtures/test-app/cookbook-test-app.apk`. The APK is generated locally and ignored
 by Git. Building requires JDK 17 and the Android Environment SDK with Platform 36 and
 Build Tools 36.0.0; running the tests also requires an online Android device.
-See [Build the test APK](receipes/v0.4.2-test-apk-fixture.md#build-the-test-apk).
+See [Build the test APK](recipes/v0.4.2-test-apk-fixture.md#build-the-test-apk).
 
 ## JSON commands
 
@@ -345,7 +362,7 @@ All three entry points select the first online device. If none is available, the
 
 `device_info.main()` calls `collect_device_properties()`, converts the result with `asdict()`,
 adds `serial`, and prints indented JSON. The output includes the integer field `sdk_level`.
-See the [JSON example](receipes/v0.3-properties.md#4-print-json).
+See the [JSON example](recipes/v0.3-properties.md#4-print-json).
 
 The older `collect_device_info()` helper returns string fields `serial`, `model`,
 `android_version`, `sdk`, and `build`. The entry point no longer calls it.
@@ -357,7 +374,7 @@ the same kind of output. The working-directory helper is implemented but is not 
 `package_info.main()` requires `--package`, selects an online device, and calls
 `package_exists()`. It reads paths only for an installed package and prints `serial`,
 `package`, `installed`, and `apk_paths`. An absent package has `installed: false` and an
-empty path list. See the [package JSON example](receipes/v0.4-package-manager.md#3-print-a-package-report).
+empty path list. See the [package JSON example](recipes/v0.4-package-manager.md#3-print-a-package-report).
 
 ## Error handling
 
@@ -387,7 +404,11 @@ ADB on the selected emulator or discover an online device, depending on the test
 
 | Test file | Checks |
 | --- | --- |
-| `tests/unit/test_activity_launch_diagnostics.py` | Timing and Displayed parsing, cold/warm/hot and invalid classifications, launch command and timeout, PID lookup, finish arguments, and polling success/timeout/validation/error propagation |
+| `tests/unit/test_startup_baseline.py` | Snapshot loading, schema and run validation, and metadata compatibility |
+| `tests/unit/test_startup_regression.py` | Deltas, threshold modes, status aggregation, and insufficient data |
+| `tests/integration/test_startup_performance.py` | Destructive cold, warm, and hot CLI runs with artifact, sample, and timing count checks |
+| `tests/integration/test_startup_regression.py` | Offline CLI reports and exit codes using synthetic benchmark artifacts |
+| `tests/unit/test_activity_launch_diagnostics.py` | Timing and Displayed parsing, cold/warm/hot and invalid classifications, launch command, stdout error reporting, timeout, PID lookup, finish arguments, and polling success/timeout/validation/error propagation |
 | `tests/integration/test_activity_launch_diagnostics.py` | Three destructive cold/warm/hot scenarios, PID and UUID checks, lifecycle sequences, and optional timing collection; warm/hot can skip on lost processes |
 | `tests/unit/test_process_recovery.py` | PID-aware parsing, log tag filter, process polling, launcher flags, kill command, and recovery assertion failures |
 | `tests/integration/test_process_recovery.py` | Three destructive tests: background death, saved counter restoration, and force-stop without uninstalling |
@@ -411,7 +432,8 @@ ADB on the selected emulator or discover an online device, depending on the test
 | `tests/integration/test_shell.py` | Shell user, Linux kernel output, and a `system` root entry |
 | `tests/integration/test_properties.py` | Model, SDK, Android version, property listing, and collected report |
 
-Integration tests carry the `integration` marker. The shared `android_serial` fixture
+Integration tests carry the `integration` marker, including the offline regression
+CLI tests. The shared `android_serial` fixture
 requires `ANDROID_SERIAL` to select an `emulator-*` serial whose `adb get-state` returns
 `device`. This applies to fixture-based destructive tests and to the read-only SDK,
 shell, properties, and package manager tests. Device discovery checks for any online
@@ -441,7 +463,7 @@ and is ignored by Git. Tests skip if the expected APK is missing or emulator sel
 All five carry `integration` and `destructive` markers. `pytest.ini` excludes destructive
 tests by default; select `-m "integration and destructive"` to run them.
 The lifecycle unit tests do not cover false results or exceptions. See the
-[lifecycle test instructions](receipes/v0.4.1-package-lifecycle.md#5-run-the-tests).
+[lifecycle test instructions](recipes/v0.4.1-package-lifecycle.md#5-run-the-tests).
 
 The two lifecycle state machine tests separately define equivalent intended transitions
 for `NOT_INSTALLED`, `ENABLED`, and `DISABLED`. Hypothesis generates valid rule sequences
@@ -452,7 +474,7 @@ device discovery, and resets the disposable package before and after each exampl
 its own initialization and `teardown()`. It conditionally calls `pytest.skip()` if the APK is missing or empty; providing a valid
 APK and online device enables it automatically.
 The `100 × 30` and `3 × 5` settings are example/step budgets, not fixed transition counts.
-See the [state machine recipe](receipes/v0.4.1-package-lifecycle.md#6-test-the-package-lifecycle-as-a-state-machine).
+See the [state machine recipe](recipes/v0.4.1-package-lifecycle.md#6-test-the-package-lifecycle-as-a-state-machine).
 
 ## Commit verification
 

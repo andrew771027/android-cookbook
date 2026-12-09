@@ -88,9 +88,9 @@ PYTHONPATH=src poetry run python -m android_cookbook.shell_info
 ```
 
 All three commands select the first online device. For output examples and known issues, see
-[Android properties](receipes/v0.3-properties.md#4-print-json),
-[ADB shell](receipes/v0.2-adb-shell.md#5-print-shell-information), and
-[Package manager](receipes/v0.4-package-manager.md#3-print-a-package-report).
+[Android properties](recipes/v0.3-properties.md#4-print-json),
+[ADB shell](recipes/v0.2-adb-shell.md#5-print-shell-information), and
+[Package manager](recipes/v0.4-package-manager.md#3-print-a-package-report).
 
 Package inspection requires no extra dependencies. To try installation, supply a local test
 APK; use a disposable test app for uninstalling, clearing data, or changing enabled state.
@@ -105,8 +105,8 @@ PYTHONPATH=src poetry run pytest tests/unit
 PYTHONPATH=src poetry run pytest tests/unit/test_shell.py -v
 ```
 
-Integration tests invoke local ADB. Most use the shared fixture and require `ANDROID_SERIAL` to select an online
-`emulator-*` device:
+Device integration tests invoke local ADB. Most use the shared fixture and
+require `ANDROID_SERIAL` to select an online `emulator-*` device.
 
 ```bash
 export ANDROID_SERIAL=emulator-5554
@@ -114,17 +114,27 @@ PYTHONPATH=src poetry run pytest tests/integration -m "integration and not destr
 PYTHONPATH=src poetry run pytest tests/integration/test_shell.py -m integration -v
 ```
 
+The startup regression CLI and its offline integration tests work with saved
+artifacts and require only the project Python environment. Run the offline check
+from the repository root, where the CLI can find the shipped policy.
+
+```bash
+PYTHONPATH=src poetry run pytest tests/integration/test_startup_regression.py -v
+```
+
+See [Startup regression analysis](recipes/v0.5.6-startup-regression-analysis.md) for inputs and report options.
+
 Package lifecycle integration tests also require a valid APK with package name
 `com.example.androidcookbook.fixture` at `tests/fixtures/test-app/cookbook-test-app.apk`.
 Build it with `./scripts/build-test-apk.sh` before running the device tests. Building
 requires JDK 17, the checked-in Gradle 9.3.1 Wrapper, Android SDK Platform 36, and
 Build Tools 36.0.0.
-Follow [Build the test APK](receipes/v0.4.2-test-apk-fixture.md#build-the-test-apk)
+Follow [Build the test APK](recipes/v0.4.2-test-apk-fixture.md#build-the-test-apk)
 for Java and SDK configuration.
 Use an emulator or device running API 31 or later.
 
 The fixed-sequence package lifecycle, APK installation, Activity Manager, Activity
-lifecycle, recreation, process recovery, and launch diagnostics tests require an online
+lifecycle, recreation, process recovery, launch diagnostics, and startup benchmark tests require an online
 dedicated emulator selected with `ANDROID_SERIAL`:
 
 ```bash
@@ -135,7 +145,8 @@ PYTHONPATH=src poetry run pytest tests/integration/test_activity_manager.py \
   tests/integration/test_activity_lifecycle.py \
   tests/integration/test_activity_recreation.py \
   tests/integration/test_process_recovery.py \
-  tests/integration/test_activity_launch_diagnostics.py -m "integration and destructive" -v
+  tests/integration/test_activity_launch_diagnostics.py \
+  tests/integration/test_startup_performance.py -m "integration and destructive" -v
 ```
 
 Shared fixtures skip for an unset, non-emulator, or unavailable serial. They fail if the
@@ -152,44 +163,44 @@ run `./scripts/build-test-apk.sh` to refresh the APK that pytest installs; `inst
 alone does not update that artifact. Run lifecycle tests sequentially, with the emulator
 unlocked and no other automation changing the foreground Activity or clearing Logcat.
 These tests clear the shared Logcat buffer during setup. See the
-[Activity lifecycle recipe](receipes/v0.5.1-activity-lifecycle.md) for log format and timeout diagnostics.
+[Activity lifecycle recipe](recipes/v0.5.1-activity-lifecycle.md) for log format and timeout diagnostics.
 
 Activity recreation tests also need an emulator where rotation 0 produces portrait and
 rotation 1 produces landscape. They capture both system rotation settings and attempt
 to restore them during teardown. After launch, tests lock the running Activity to portrait
 with `wm user-rotation lock 0` and wait for its portrait event before modifying state.
 Setting rotation before launch alone did not reliably establish that baseline. See
-[rotation root cause and solution](receipes/v0.5.2-activity-recreation.md#v053-rotation-fix-root-cause-and-solution).
+[rotation root cause and solution](recipes/v0.5.2-activity-recreation.md#v053-rotation-fix-root-cause-and-solution).
 
 Process recovery tests require state logs ending in `pid=<number>`. A stale APK without
 that field produces events the process parser cannot accept. Rebuild the APK rather than
 increasing the wait timeout. Tests skip if `am kill` does not terminate the background
 process within 10 seconds; such a skip does not satisfy the commit checklist. See
-[Process death and state recovery](receipes/v0.5.3-process-death-recovery.md).
+[Process death and state recovery](recipes/v0.5.3-process-death-recovery.md).
 
 Launch diagnostics reuse the lifecycle UUID, state events, graceful finish extra, and
 `report` action. No new log marker is required for v0.5.4. They force-stop for cold
 setup, finish the Activity for warm setup, and press Home for hot setup. Warm and hot
 tests skip if their process-survival preconditions are unavailable; a skip is incomplete
-commit verification. See [Activity launch diagnostics](receipes/v0.5.4-activity-launch-diagnostics.md)
+commit verification. See [Activity launch diagnostics](recipes/v0.5.4-activity-launch-diagnostics.md)
 for commands and current validation limitations.
 
-For v0.5.5 startup benchmarks, install the same v0.5.4 fixture APK manually on
+To run the startup benchmark, install the v0.5.4 fixture APK on
 an unlocked, dedicated emulator. The benchmark uses the existing Python and
 ADB setup. It clears shared Logcat and leaves the fixture installed after the
 run. Use `make cleanup_apk` with the same `ANDROID_SERIAL` before running the
-integration suite. See the [startup performance recipe](receipes/v0.5.5-startup-performance-analysis.md#run-the-benchmark)
+integration suite. See the [startup performance recipe](recipes/v0.5.5-startup-performance-analysis.md#run-the-benchmark)
 for the installation command and CLI options.
 
 Test teardown attempts force-stop and uninstallation, reporting cleanup failures. See the
-[lifecycle recipe](receipes/v0.4.1-package-lifecycle.md) for commands and cleanup behavior.
+[lifecycle recipe](recipes/v0.4.1-package-lifecycle.md) for commands and cleanup behavior.
 
 The state machine unit test uses Hypothesis with an in-memory fake (`100` examples,
 up to `30` steps) and needs no APK or device. Hypothesis is installed by `poetry install`.
 The integration state machine uses `3` examples with up to `5` steps and conditionally
 skips if the APK is missing or empty, before checking for an online device. Supply a
 valid APK and device to enable it; no skip decorator needs to be removed for that test.
-See the [state machine recipe](receipes/v0.4.1-package-lifecycle.md#6-test-the-package-lifecycle-as-a-state-machine)
+See the [state machine recipe](recipes/v0.4.1-package-lifecycle.md#6-test-the-package-lifecycle-as-a-state-machine)
 for commands and cleanup behavior.
 
 To exclude tests marked destructive:
@@ -205,7 +216,7 @@ first online device. The remaining integration tests use the shared emulator fix
 destructive tests. `make test` clears that filter with `-m ""` to run all unit and
 integration tests. `make test_all_integration` uses `-m integration` to run all
 integration tests, including destructive tests. Activity Manager needs no additional
-Python dependencies; see the [v0.5.0 recipe](receipes/v0.5.0-activity-manager.md).
+Python dependencies; see the [v0.5.0 recipe](recipes/v0.5.0-activity-manager.md).
 
 ## 6. Verify before committing
 
