@@ -29,7 +29,7 @@ from android_cookbook.package_manager import (
 PACKAGE = "com.example.androidcookbook.fixture"
 
 pytestmark = [
-    pytest.mark.integration,
+    pytest.mark.android,
     pytest.mark.destructive,
 ]
 

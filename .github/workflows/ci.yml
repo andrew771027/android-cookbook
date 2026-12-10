@@ -78,4 +78,4 @@ jobs:
         run: poetry install
 
       - name: Run device-independent tests
-        run: poetry run pytest -m 'not destructive' tests/integration
+        run: poetry run pytest -m 'integration' tests/integration

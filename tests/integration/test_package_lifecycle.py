@@ -9,7 +9,7 @@ from android_cookbook.package_manager import (
 )
 
 pytestmark = [
-    pytest.mark.integration,
+    pytest.mark.android,
     pytest.mark.destructive,
 ]
 

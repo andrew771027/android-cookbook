@@ -387,7 +387,7 @@ class PackageLifecycleStateMachine(RuleBasedStateMachine):
         assert package_manager.package_exists(self.serial, self.package_name)
 
         # Establish enabled state explicitly,
-        # matching the integration test.
+        # matching the android test.
         enabled_result = package_manager.enable_package(self.serial, self.package_name)
 
         assert "enabled" in enabled_result

@@ -2,7 +2,7 @@ import pytest
 
 from android_cookbook.adb import get_property, list_devices
 
-pytestmark = pytest.mark.integration
+pytestmark = pytest.mark.android
 
 
 def test_at_least_one_device_is_avaiable():
