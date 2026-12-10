@@ -138,7 +138,12 @@ def launch_activity(
     elapsed_ms = (time.monotonic() - started) * 1000.0
 
     if completed.returncode != 0:
-        raise LaunchError(f"ADB failed: {completed.stderr}")
+        details = "\n".join(
+            output.strip() for output in (completed.stderr, completed.stdout) if output.strip()
+        )
+        raise LaunchError(
+            f"ADB failed (exit {completed.returncode}): {details or 'no command output'}"
+        )
 
     if completed.stdout.lstrip().startswith("Error:"):
         raise LaunchError(completed.stdout)

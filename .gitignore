@@ -15,3 +15,6 @@ tests/fixtures/test-app/*.apk
 
 # Generated benchmark artifacts
 artifacts/startup/
+artifacts/regression/
+
+benchmarks/baselines

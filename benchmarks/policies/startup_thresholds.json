@@ -1,0 +1,41 @@
+
+{
+  "min_samples": 30,
+  "min_success_rate": 1.0,
+  "mode": "and",
+  "scenarios": {
+    "cold": {
+      "metric": "total_time",
+      "median": {
+        "absolute_ms": 100,
+        "relative_percent": 10
+      },
+      "p95": {
+        "absolute_ms": 200,
+        "relative_percent": 15
+      }
+    },
+    "warm": {
+      "metric": "total_time",
+      "median": {
+        "absolute_ms": 50,
+        "relative_percent": 10
+      },
+      "p95": {
+        "absolute_ms": 100,
+        "relative_percent": 15
+      }
+    },
+    "hot": {
+      "metric": "total_time",
+      "median": {
+        "absolute_ms": 30,
+        "relative_percent": 10
+      },
+      "p95": {
+        "absolute_ms": 50,
+        "relative_percent": 15
+      }
+    }
+  }
+}
