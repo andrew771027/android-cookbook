@@ -41,11 +41,11 @@ test_unit:
 	@PYTHONPATH=src poetry run pytest -v ./tests/unit
 
 test_integration:
-	@PYTHONPATH=src poetry run pytest -v -m 'android and destructive' ./tests/integration
+	@PYTHONPATH=src poetry run pytest -v -m 'integration and destructive' ./tests/integration
 
 
 test_all_integration:
-	@PYTHONPATH=src poetry run pytest -v ./tests/integration
+	@PYTHONPATH=src poetry run pytest -v -m 'integration' ./tests/integration
 
 run_startup_benchmark:
 # --type: cold, warm, hot

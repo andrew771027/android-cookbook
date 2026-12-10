@@ -6,7 +6,7 @@ from android_cookbook.shell import (
     list_root_directory,
 )
 
-pytestmark = pytest.mark.android
+pytestmark = pytest.mark.integration
 
 
 def test_shell_user_is_available(android_serial):

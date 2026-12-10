@@ -141,7 +141,7 @@ class AndroidPackageLifecycleStateMachine(RuleBasedStateMachine):
 
 
 TestAndroidPackageLifecycleStateMachine = AndroidPackageLifecycleStateMachine.TestCase
-TestAndroidPackageLifecycleStateMachine = pytest.mark.android(
+TestAndroidPackageLifecycleStateMachine = pytest.mark.integration(
     TestAndroidPackageLifecycleStateMachine
 )
 TestAndroidPackageLifecycleStateMachine = pytest.mark.destructive(

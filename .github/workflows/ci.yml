@@ -57,25 +57,3 @@ jobs:
 
       - name: Run unit tests
         run: poetry run pytest tests/unit
-
-  device-independent-tests:
-    name: Device-independent Tests
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Install Poetry
-        run: python -m pip install poetry
-
-      - name: Install dependencies
-        run: poetry install
-
-      - name: Run device-independent tests
-        run: poetry run pytest -m 'integration' tests/integration

@@ -28,7 +28,7 @@ from android_cookbook.process_recovery import (
 )
 
 pytestmark = [
-    pytest.mark.android,
+    pytest.mark.integration,
     pytest.mark.destructive,
 ]
 
