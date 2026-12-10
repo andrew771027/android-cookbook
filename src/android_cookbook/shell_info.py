@@ -1,7 +1,7 @@
 import json
 
 from android_cookbook.adb import list_devices
-from android_cookbook.shell import get_current_user, get_kernel_info, get_working_directory, list_root_directory
+from android_cookbook.shell import get_current_user, get_kernel_info, list_root_directory
 
 def main() -> None:
 
