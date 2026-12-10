@@ -17,4 +17,4 @@ tests/fixtures/test-app/*.apk
 artifacts/startup/
 artifacts/regression/
 
-benchmarks/
+benchmarks/baselines
