@@ -260,6 +260,7 @@ def launch_full_display_activity(
         "cookbook_display_mode",
         mode.value,
         "--el",
+        "cookbook_delay_ms",
         str(delay_ms),
         "--ez",
         "cookbook_report_fully_drawn",
