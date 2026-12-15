@@ -125,7 +125,7 @@ def main() -> int:
 
         observation = wait_for_full_display(args.serial, timeout_seconds=args.timeout,)
 
-        timeing = observation.timing
+        timing = observation.timing
 
         (directory / "logcat.txt").write_text(
             observation.raw_logcat,
@@ -152,7 +152,7 @@ def main() -> int:
 
         (directory / "display_timing.json").write_text(
             json.dumps(
-                paylaod,
+                payload,
                 intent=2,
                 allow_nan=False,
             ) + "\n",

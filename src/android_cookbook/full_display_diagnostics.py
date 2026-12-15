@@ -11,7 +11,7 @@ PACKAGE = "com.example.androidcookbook.fixture"
 ACTIVITY = ".FullDisplayActivity"
 COMPONENT = f"{PACKAGE}/{ACTIVITY}"
 
-class DisplayDiagnosticsError(RunTimeError):
+class DisplayDiagnosticsError(RuntimeError):
     pass
 
 
@@ -127,9 +127,9 @@ def normalize_component(component: str) -> str:
 
 def parse_display_events(
     output: str,
-) -> list[DispalyEvent]:
+) -> list[DisplayEvent]:
 
-    events: list[DispalyEvent] = []
+    events: list[DisplayEvent] = []
 
     for line in output.splitlines():
 
@@ -158,7 +158,7 @@ def parse_display_events(
         event_type = DisplayEventType.DISPLAYED if event_name == "displayed" else DisplayEventType.FULLY_DRAWN
 
         events.append(
-            DispalyEvent(
+            DisplayEvent(
                 event_type=event_type,
                 component=component,
                 duration_ms=duration_ms,
@@ -169,7 +169,7 @@ def parse_display_events(
 
 
 def extract_display_timing(
-    events: list[DispalyEvent],
+    events: list[DisplayEvent],
     component: str = COMPONENT,
 ) -> DisplayTiming:
 
@@ -186,11 +186,11 @@ def extract_display_timing(
         if event.component != target:
             continue
         
-        if event.event_type == DispalyEvent.DISPLAYED:
+        if event.event_type == DisplayEvent.DISPLAYED:
             displayed_count += 1
             ttid_ms = event.duration_ms
         
-        elif event.event_type == DispalyEvent.FULLY_DRAWN:
+        elif event.event_type == DisplayEvent.FULLY_DRAWN:
             fully_drawn_count += 1
             ttfd_ms = event.duration_ms
     
@@ -226,7 +226,7 @@ def extract_display_timing(
 
 def validate_delay(delay_ms: int) -> None:
 
-    if tupe(delay_ms) is not int or not <= delay_ms <= 10000:
+    if type(delay_ms) is not int or not 0 <= delay_ms <= 10000:
         raise ValueError(
             "delay_ms must be an integer between 0 and 10000"
         )
@@ -267,10 +267,10 @@ def launch_full_display_activity(
 
     if not re.search(
         r"^Status:\s*ok\s*$",
-        outout,
+        output,
         re.MULTILINE,
     ):
-        raise DisplayDiagnosticsError(f"Activity launch failed: {outout}")
+        raise DisplayDiagnosticsError(f"Activity launch failed: {output}")
     
     return output
 
@@ -340,7 +340,7 @@ def wait_for_full_display(
         events = parse_display_events(raw_logcat)
 
         timing = extract_display_timing(
-            event,
+            events,
             component,
         )
 
