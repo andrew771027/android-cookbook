@@ -21,7 +21,7 @@ def test_duration_conversation(
 
     raw = f"+{seconds}s{milliseconds}ms"
 
-    expected = seconds * seconds + milliseconds
+    expected = seconds * 1000 + milliseconds
 
     assert parse_duration_ms(raw) == expected
 

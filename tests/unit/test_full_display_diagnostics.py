@@ -13,7 +13,7 @@ from android_cookbook import full_display_diagnostics as fd
         ("+1s250ms", 1250),
         ("+2s450ms", 2450),
         ("+1m2s300ms", 62300),
-        ("+1h2m3s4ms", 377723004),
+        ("+1h2m3s4ms", 3723004),
         ("+1d", 86400000),
         ("500ms", 500),
     ],
@@ -54,7 +54,7 @@ def make_log(event, duration, component=fd.COMPONENT,):
 def test_parse_display_events():
 
     output = "\n".join([
-        make_log("Dispalyed", "+500ms"),
+        make_log("Displayed", "+500ms"),
         make_log("Fully drawn", "+2s450ms"),
     ])
 
@@ -318,7 +318,7 @@ def test_wait_for_full_display(
 
     assert observation.timing.status == fd.DisplayStatus.COMPLETE
 
-    assert observation.timing.ttfd_md == 2000
+    assert observation.timing.ttfd_ms == 2000
 
     assert read_logcat.call_count == 2
 
