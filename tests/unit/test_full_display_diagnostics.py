@@ -74,7 +74,7 @@ def test_ignore_unrelated_logs():
     output = "\n".join([
         "I/CookbookDisplay: content_ready",
         "I/SomeApp: Displayed fake/.Activity: +1ms",
-        make_log("Dispalyed", "+500ms"),
+        make_log("Displayed", "+500ms"),
     ])
 
     events = fd.parse_display_events(output)
@@ -101,7 +101,7 @@ def test_complete_display_timing():
 
     output = "\n".join([
         make_log("Displayed", "+500ms"),
-        make_log("Displayed", "+2s"),
+        make_log("Fully drawn", "+2s"),
     ])
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
@@ -136,7 +136,7 @@ def test_missing_ttid():
 
     assert timing.status == fd.DisplayStatus.MISSING_TTID
     assert timing.ttid_ms is None
-    assert timing.ttfd_ms is 2000
+    assert timing.ttfd_ms == 2000
 
 
 def test_empty_log():
