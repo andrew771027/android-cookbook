@@ -175,8 +175,8 @@ def extract_display_timing(
 
     target = normalize_component(component)
 
-    ttid_md = None
-    ttfd_md = None
+    ttid_ms = None
+    ttfd_ms = None
 
     displayed_count = 0
     fully_drawn_count = 0

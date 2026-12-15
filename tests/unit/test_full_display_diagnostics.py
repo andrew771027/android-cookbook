@@ -20,7 +20,7 @@ from android_cookbook import full_display_diagnostics as fd
 )
 def test_parse_duration_ms(raw, expected):
 
-    assert fd(raw) == expected
+    assert fd.parse_duration_ms(raw) == expected
 
 
 @pytest.mark.parametrize(
