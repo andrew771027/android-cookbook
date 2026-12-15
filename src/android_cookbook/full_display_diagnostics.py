@@ -186,11 +186,11 @@ def extract_display_timing(
         if event.component != target:
             continue
         
-        if event.event_type == DisplayEvent.DISPLAYED:
+        if event.event_type == DisplayEventType.DISPLAYED:
             displayed_count += 1
             ttid_ms = event.duration_ms
         
-        elif event.event_type == DisplayEvent.FULLY_DRAWN:
+        elif event.event_type == DisplayEventType.FULLY_DRAWN:
             fully_drawn_count += 1
             ttfd_ms = event.duration_ms
     
@@ -310,7 +310,7 @@ def wait_for_full_display(
     poll_interval: float = 0.2,
 ) -> DisplayObservation:
 
-    if not math.infinite(timeout_seconds) or timeout_seconds <= 0:
+    if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
     
     if not math.isfinite(poll_interval) or poll_interval <= 0:
