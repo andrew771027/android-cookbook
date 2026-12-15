@@ -1,9 +1,9 @@
 import pytest
 
-from android_cookbook.activity_lifecycle import (clear_logcat, run_adb_command,)
-
-from android_cookbook.package_manager import (install_apk, package_exists,)
-
+from android_cookbook.activity_lifecycle import (
+    clear_logcat,
+    run_adb_command,
+)
 from android_cookbook.full_display_diagnostics import (
     PACKAGE,
     DisplayMode,
@@ -11,11 +11,16 @@ from android_cookbook.full_display_diagnostics import (
     launch_full_display_activity,
     wait_for_full_display,
 )
+from android_cookbook.package_manager import (
+    install_apk,
+    package_exists,
+)
 
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.destructive,
 ]
+
 
 @pytest.fixture
 def full_display_app(
@@ -65,7 +70,7 @@ def prepare_experiment(serial):
     "mode",
     [
         DisplayMode.ASYNC,
-        DisplayMode.BLOCKING
+        DisplayMode.BLOCKING,
     ],
 )
 def test_full_display_measurement(
@@ -89,7 +94,7 @@ def test_full_display_measurement(
 
     timing = observation.timing
 
-    assert timing.status == DisplayStatus.COMPLETE, (observation.raw_logcat)
+    assert timing.status == DisplayStatus.COMPLETE, observation.raw_logcat
 
     assert timing.ttid_ms is not None
 

@@ -102,7 +102,7 @@ public class FillDisplayActivity extents Activity{
 
     // 更新完整內容
     private void completeInitialization(boolean shouldReport){
-        
+
         if (destroyed || isFinishing()){
             return ;
         }

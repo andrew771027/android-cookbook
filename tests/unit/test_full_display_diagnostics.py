@@ -4,6 +4,7 @@ import pytest
 
 from android_cookbook import full_display_diagnostics as fd
 
+
 @pytest.mark.parametrize(
     "raw, expected",
     [
@@ -46,17 +47,23 @@ def test_normalize_component():
     assert fd.normalize_component(fd.COMPONENT) == f"{fd.PACKAGE}/{fd.PACKAGE}.FullDisplayActivity"
 
 
-def make_log(event, duration, component=fd.COMPONENT,):
+def make_log(
+    event,
+    duration,
+    component=fd.COMPONENT,
+):
 
     return f"I/ActivityTaskManager( 1234): {event} {component}: {duration}"
 
 
 def test_parse_display_events():
 
-    output = "\n".join([
-        make_log("Displayed", "+500ms"),
-        make_log("Fully drawn", "+2s450ms"),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+500ms"),
+            make_log("Fully drawn", "+2s450ms"),
+        ],
+    )
 
     events = fd.parse_display_events(output)
 
@@ -71,25 +78,28 @@ def test_parse_display_events():
 
 def test_ignore_unrelated_logs():
 
-    output = "\n".join([
-        "I/CookbookDisplay: content_ready",
-        "I/SomeApp: Displayed fake/.Activity: +1ms",
-        make_log("Displayed", "+500ms"),
-    ])
+    output = "\n".join(
+        [
+            "I/CookbookDisplay: content_ready",
+            "I/SomeApp: Displayed fake/.Activity: +1ms",
+            make_log("Displayed", "+500ms"),
+        ],
+    )
 
     events = fd.parse_display_events(output)
 
     assert len(events) == 1
 
 
-
 def test_filter_other_activity():
 
-    output = "\n".join([
-        make_log("Displayed", "+100ms", "com.android.settings/.Settings"),
-        make_log("Displayed", "+500ms"),
-        make_log("Fully drawn", "+2s"),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+100ms", "com.android.settings/.Settings"),
+            make_log("Displayed", "+500ms"),
+            make_log("Fully drawn", "+2s"),
+        ],
+    )
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
 
@@ -99,10 +109,12 @@ def test_filter_other_activity():
 
 def test_complete_display_timing():
 
-    output = "\n".join([
-        make_log("Displayed", "+500ms"),
-        make_log("Fully drawn", "+2s"),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+500ms"),
+            make_log("Fully drawn", "+2s"),
+        ],
+    )
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
 
@@ -114,9 +126,7 @@ def test_complete_display_timing():
 
 def test_missing_ttfd():
 
-    events = fd.parse_display_events(
-        make_log("Displayed", "+500ms")
-    )
+    events = fd.parse_display_events(make_log("Displayed", "+500ms"))
 
     timing = fd.extract_display_timing(events)
 
@@ -128,9 +138,7 @@ def test_missing_ttfd():
 
 def test_missing_ttid():
 
-    events = fd.parse_display_events(
-        make_log("Fully drawn", "+2s")
-    )
+    events = fd.parse_display_events(make_log("Fully drawn", "+2s"))
 
     timing = fd.extract_display_timing(events)
 
@@ -150,10 +158,12 @@ def test_empty_log():
 
 def test_invalid_timing_order():
 
-    output = "\n".join([
-        make_log("Displayed", "+1000ms"),
-        make_log("Fully drawn", "+500ms"),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+1000ms"),
+            make_log("Fully drawn", "+500ms"),
+        ],
+    )
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
 
@@ -163,10 +173,12 @@ def test_invalid_timing_order():
 
 def test_equal_display_times():
 
-    output = "\n".join([
-        make_log("Displayed", "+500ms"),
-        make_log("Fully drawn", "+500ms"),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+500ms"),
+            make_log("Fully drawn", "+500ms"),
+        ],
+    )
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
 
@@ -176,11 +188,13 @@ def test_equal_display_times():
 
 def test_multiple_launches_are_invalid():
 
-    output = "\n".join([
-        make_log("Displayed", "+500ms"),
-        make_log("Fully drawn", "+2s"),
-        make_log("Displayed", "+400ms"),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+500ms"),
+            make_log("Fully drawn", "+2s"),
+            make_log("Displayed", "+400ms"),
+        ],
+    )
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
 
@@ -191,10 +205,12 @@ def test_short_and_full_component_names():
 
     full_component = f"{fd.PACKAGE}/{fd.PACKAGE}.FullDisplayActivity"
 
-    output = "\n".join([
-        make_log("Displayed", "+500ms", fd.COMPONENT),
-        make_log("Fully drawn", "+2s", full_component),
-    ])
+    output = "\n".join(
+        [
+            make_log("Displayed", "+500ms", fd.COMPONENT),
+            make_log("Fully drawn", "+2s", full_component),
+        ],
+    )
 
     timing = fd.extract_display_timing(fd.parse_display_events(output))
 
@@ -203,7 +219,12 @@ def test_short_and_full_component_names():
 
 @pytest.mark.parametrize(
     "delay",
-    [-1, 10001, 1.5, True],
+    [
+        -1,
+        10001,
+        1.5,
+        True,
+    ],
 )
 def test_invalid_delay(delay):
 
@@ -215,7 +236,11 @@ def test_launch_command(monkeypatch):
 
     adb = Mock(return_value="Status: ok\nComplete")
 
-    monkeypatch.setattr(fd, "run_adb_command", adb,)
+    monkeypatch.setattr(
+        fd,
+        "run_adb_command",
+        adb,
+    )
 
     fd.launch_full_display_activity(
         "emulator-5554",
@@ -250,12 +275,15 @@ def test_launch_failure(monkeypatch):
     monkeypatch.setattr(
         fd,
         "run_adb_command",
-        Mock(return_value="Error: Activity not foun")
+        Mock(
+            return_value="Error: Activity not foun",
+        ),
     )
 
     with pytest.raises(fd.DisplayDiagnosticsError):
 
         fd.launch_full_display_activity("emulator-5554")
+
 
 class FakeClock:
 
@@ -293,9 +321,15 @@ def test_wait_for_full_display(
     monkeypatch,
     fake_clock,
 ):
-    displayed = make_log("Displayed", "+500ms",)
+    displayed = make_log(
+        "Displayed",
+        "+500ms",
+    )
 
-    fully_drawn = make_log("Fully drawn", "+2s",)
+    fully_drawn = make_log(
+        "Fully drawn",
+        "+2s",
+    )
 
     read_logcat = Mock(
         side_effect=[

@@ -3,6 +3,7 @@ from hypothesis import strategies as st
 
 from android_cookbook.full_display_diagnostics import parse_duration_ms
 
+
 @given(
     seconds=st.integers(
         min_value=0,
@@ -12,7 +13,6 @@ from android_cookbook.full_display_diagnostics import parse_duration_ms
         min_value=0,
         max_value=999,
     ),
-
 )
 def test_duration_conversation(
     seconds,
@@ -34,7 +34,10 @@ def test_duration_conversation(
 )
 def test_duration_round_trip(total_ms):
 
-    seconds, milliseconds = divmod(total_ms, 1000,)
+    seconds, milliseconds = divmod(
+        total_ms,
+        1000,
+    )
 
     raw = f"+{seconds}s{milliseconds}ms"
 

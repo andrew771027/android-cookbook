@@ -1,7 +1,6 @@
 import math
 import re
 import time
-
 from dataclasses import dataclass
 from enum import Enum
 
@@ -10,6 +9,7 @@ from android_cookbook.activity_lifecycle import run_adb_command
 PACKAGE = "com.example.androidcookbook.fixture"
 ACTIVITY = ".FullDisplayActivity"
 COMPONENT = f"{PACKAGE}/{ACTIVITY}"
+
 
 class DisplayDiagnosticsError(RuntimeError):
     pass
@@ -48,14 +48,15 @@ class DisplayTiming:
 
     @property
     def display_gap_ms(self) -> int | None:
-        
+
         if self.status != DisplayStatus.COMPLETE:
             return None
-        
+
         if self.ttid_ms is None or self.ttfd_ms is None:
             return None
-        
+
         return self.ttfd_ms - self.ttid_ms
+
 
 DURATION_PATTERN = re.compile(
     r"\+?"
@@ -76,31 +77,25 @@ DISPLAY_PATTERN = re.compile(
 )
 
 FRAMEWORK_TAG_PATTERN = re.compile(
-    r"\b(?:ActivityTaskManager|ActivityManager)"
-    r"\s*(?:\(\s*\d+\s*\))?\s*:"
+    r"\b(?:ActivityTaskManager|ActivityManager)" r"\s*(?:\(\s*\d+\s*\))?\s*:"
 )
+
 
 def parse_duration_ms(value: str) -> int:
 
-    match = DURATION_PATTERN.fullmatch(
-        value.strip()
-    )
+    match = DURATION_PATTERN.fullmatch(value.strip())
 
     if match is None:
-        raise ValueError(
-            f"Invalid duration: {value!r}"
-        )
-    
+        raise ValueError(f"Invalid duration: {value!r}")
+
     parts = match.groupdict()
 
     if all(item is None for item in parts.values()):
-        raise ValueError(
-            f"Empty duration: {value!r}"
-        )
-    
+        raise ValueError(f"Empty duration: {value!r}")
+
     def number(key: str) -> int:
         return int(parts[key] or 0)
-    
+
     return (
         number("days") * 86400000
         + number("hours") * 3600000
@@ -115,13 +110,11 @@ def normalize_component(component: str) -> str:
     package, separator, activity = component.partition("/")
 
     if not separator or not package or not activity:
-        raise ValueError(
-            f"Invalid component: {component}"
-        )
-    
+        raise ValueError(f"Invalid component: {component}")
+
     if activity.startswith("."):
         activity = package + activity
-    
+
     return f"{package}/{activity}"
 
 
@@ -135,27 +128,27 @@ def parse_display_events(
 
         if not FRAMEWORK_TAG_PATTERN.search(line):
             continue
-        
+
         match = DISPLAY_PATTERN.search(line)
 
         if match is None:
             continue
-        
-        try:
-            duration_ms = parse_duration_ms(
-                match.group("duration")
-            )
 
-            component = normalize_component(
-                match.group("component")
-            )
+        try:
+            duration_ms = parse_duration_ms(match.group("duration"))
+
+            component = normalize_component(match.group("component"))
 
         except ValueError:
             continue
-        
+
         event_name = match.group("event").lower()
 
-        event_type = DisplayEventType.DISPLAYED if event_name == "displayed" else DisplayEventType.FULLY_DRAWN
+        event_type = (
+            DisplayEventType.DISPLAYED
+            if event_name == "displayed"
+            else DisplayEventType.FULLY_DRAWN
+        )
 
         events.append(
             DisplayEvent(
@@ -164,7 +157,7 @@ def parse_display_events(
                 duration_ms=duration_ms,
             )
         )
-    
+
     return events
 
 
@@ -185,37 +178,37 @@ def extract_display_timing(
 
         if event.component != target:
             continue
-        
+
         if event.event_type == DisplayEventType.DISPLAYED:
             displayed_count += 1
             ttid_ms = event.duration_ms
-        
+
         elif event.event_type == DisplayEventType.FULLY_DRAWN:
             fully_drawn_count += 1
             ttfd_ms = event.duration_ms
-    
+
     if displayed_count > 1 or fully_drawn_count > 1:
 
         # Multiple launches cannot be safely
         # correlated within one observation window.
         status = DisplayStatus.INVALID
-    
+
     elif ttid_ms is None:
 
         status = DisplayStatus.MISSING_TTID
-    
+
     elif ttfd_ms is None:
 
         status = DisplayStatus.MISSING_TTFD
-    
+
     elif ttfd_ms < ttid_ms:
 
         status = DisplayStatus.INVALID
-    
+
     else:
 
         status = DisplayStatus.COMPLETE
-    
+
     return DisplayTiming(
         component=target,
         ttid_ms=ttid_ms,
@@ -227,10 +220,8 @@ def extract_display_timing(
 def validate_delay(delay_ms: int) -> None:
 
     if type(delay_ms) is not int or not 0 <= delay_ms <= 10000:
-        raise ValueError(
-            "delay_ms must be an integer between 0 and 10000"
-        )
-    
+        raise ValueError("delay_ms must be an integer between 0 and 10000")
+
 
 def launch_full_display_activity(
     serial: str,
@@ -244,10 +235,10 @@ def launch_full_display_activity(
 
     if not isinstance(mode, DisplayMode):
         raise ValueError("Invalud display mode")
-    
+
     if type(report_fully_drawn) is not bool:
         raise ValueError("report_fully_drawn must be boolean")
-    
+
     output = run_adb_command(
         serial,
         "shell",
@@ -274,7 +265,7 @@ def launch_full_display_activity(
         re.MULTILINE,
     ):
         raise DisplayDiagnosticsError(f"Activity launch failed: {output}")
-    
+
     return output
 
 
@@ -315,10 +306,10 @@ def wait_for_full_display(
 
     if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
-    
+
     if not math.isfinite(poll_interval) or poll_interval <= 0:
         raise ValueError("poll_interval must be positive")
-    
+
     deadline = time.monotonic() + timeout_seconds
 
     raw_logcat = ""
@@ -334,7 +325,7 @@ def wait_for_full_display(
 
         if remaining <= 0:
             break
-        
+
         raw_logcat = read_display_logcat(
             serial,
             timeout=min(10.0, remaining),
@@ -349,12 +340,12 @@ def wait_for_full_display(
 
         if timing.status in {DisplayStatus.COMPLETE, DisplayStatus.INVALID}:
             break
-        
+
         remaining = deadline - time.monotonic()
 
         if remaining > 0:
             time.sleep(min(poll_interval, remaining))
-        
+
     return DisplayObservation(
         timing=timing,
         raw_logcat=raw_logcat,

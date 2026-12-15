@@ -1,7 +1,6 @@
 import argparse
 import json
 import sys
-
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,7 +11,6 @@ from android_cookbook.activity_lifecycle import (
     clear_logcat,
     run_adb_command,
 )
-
 from android_cookbook.full_display_diagnostics import (
     PACKAGE,
     DisplayDiagnosticsError,
@@ -22,6 +20,7 @@ from android_cookbook.full_display_diagnostics import (
     validate_delay,
     wait_for_full_display,
 )
+
 
 def force_stop(serial: str) -> None:
 
@@ -33,11 +32,10 @@ def force_stop(serial: str) -> None:
         PACKAGE,
     )
 
+
 def create_output_directory(root: Path) -> Path:
 
-    timestamp = datetime.now(
-        timezone.utc
-    ).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
     directory = root / f"{timestamp}-{uuid4().hex[:8]}"
 
@@ -48,11 +46,10 @@ def create_output_directory(root: Path) -> Path:
 
     return directory
 
+
 def main() -> int:
 
-    parser = argparse.ArgumentParser(
-        description="Android Full Display Diagnostics"
-    )
+    parser = argparse.ArgumentParser(description="Android Full Display Diagnostics")
 
     parser.add_argument(
         "--serial",
@@ -71,11 +68,7 @@ def main() -> int:
         default=1500,
     )
 
-    parser.add_argument(
-        "--timeout",
-        type=float,
-        default=15.0
-    )
+    parser.add_argument("--timeout", type=float, default=15.0)
 
     parser.add_argument(
         "--no-report",
@@ -91,18 +84,14 @@ def main() -> int:
     args = parser.parse_args()
 
     if not args.serial.startswith("emulator-"):
-        parser.error(
-            "Use a dedicated Android Emulator"
-        )
-    
+        parser.error("Use a dedicated Android Emulator")
+
     try:
         validate_delay(args.delay_ms)
     except ValueError as exc:
         parser.error(str(exc))
-    
-    directory = create_output_directory(
-        args.output
-    )
+
+    directory = create_output_directory(args.output)
 
     exit_code = 3
 
@@ -119,11 +108,15 @@ def main() -> int:
             report_fully_drawn=not args.no_report,
         )
 
-        (directory / "launch.txt").write_text(launch_output, 
-                                            encoding="utf-8",
-                                            )
+        (directory / "launch.txt").write_text(
+            launch_output,
+            encoding="utf-8",
+        )
 
-        observation = wait_for_full_display(args.serial, timeout_seconds=args.timeout,)
+        observation = wait_for_full_display(
+            args.serial,
+            timeout_seconds=args.timeout,
+        )
 
         timing = observation.timing
 
@@ -155,7 +148,8 @@ def main() -> int:
                 payload,
                 intent=2,
                 allow_nan=False,
-            ) + "\n",
+            )
+            + "\n",
             encoding="utf-8",
         )
 
@@ -166,12 +160,15 @@ def main() -> int:
         print(f"Artifacts: {directory}")
 
         exit_code = 0 if timing.status == DisplayStatus.COMPLETE else 2
-    
+
     except (LifecycleError, DisplayDiagnosticsError, OSError, ValueError) as exc:
-        print (f"Diagnostics failed: {exc}", file=sys.stderr,)
+        print(
+            f"Diagnostics failed: {exc}",
+            file=sys.stderr,
+        )
 
         exit_code = 3
-    
+
     finally:
 
         try:

@@ -1,7 +1,6 @@
 import json
 import subprocess
 import sys
-
 from pathlib import Path
 
 import pytest
@@ -21,7 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
     [
         ([], 0, "complete"),
         (["--no-report"], 2, "missing_ttfd"),
-    ]
+    ],
 )
 def test_full_display_cli(
     android_serial,
@@ -76,9 +75,7 @@ def test_full_display_cli(
 
     assert (directory / "logcat.txt").is_file()
 
-    report = json.loads(
-        (directory / "display_timing.json").read_text(encoding="utf-8")
-    )
+    report = json.loads((directory / "display_timing.json").read_text(encoding="utf-8"))
 
     assert report["schema_version"] == 1
 
