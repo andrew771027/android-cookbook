@@ -18,6 +18,7 @@ from android_cookbook.package_manager import (
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.requires_android,
     pytest.mark.destructive,
 ]
 
@@ -138,7 +139,7 @@ def test_missing_fully_drawn_report(
 
     assert timing.ttid_ms is not None
 
-    assert timing.ttfd_ms is not None
+    assert timing.ttfd_ms is None
 
     assert timing.display_gap_ms is None
 

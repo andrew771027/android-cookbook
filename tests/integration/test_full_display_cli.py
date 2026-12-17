@@ -9,6 +9,7 @@ from android_cookbook.package_manager import install_apk
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.requires_android,
     pytest.mark.destructive,
 ]
 
@@ -88,6 +89,9 @@ def test_full_display_cli(
     if expected_status == "complete":
 
         assert report["timing"]["ttfd_ms"] is not None
+        assert report["timing"]["display_gap_ms"] == (
+            report["timing"]["ttfd_ms"] - report["timing"]["ttid_ms"]
+        )
 
     else:
 

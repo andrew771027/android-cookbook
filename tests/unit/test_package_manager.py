@@ -15,6 +15,8 @@ from android_cookbook.package_manager import (
 )
 from android_cookbook.shell import ShellResult
 
+pytestmark = pytest.mark.unit
+
 
 def test_parse_package_line():
 

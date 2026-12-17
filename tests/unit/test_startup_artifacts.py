@@ -1,6 +1,8 @@
 import csv
 import json
 
+import pytest
+
 from android_cookbook.activity_launch_diagnostics import (
     LaunchObservation,
     LaunchResult,
@@ -14,6 +16,8 @@ from android_cookbook.startup_performance import (
     BenchmarkConfig,
     run_benchmark,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def make_result(total_time=400):

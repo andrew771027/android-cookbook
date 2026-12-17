@@ -14,6 +14,8 @@ from android_cookbook.activity_manager import (
     start_activity,
 )
 
+pytestmark = pytest.mark.unit
+
 SERIAL = "emulator-5554"
 PACKAGE = "com.example.androidcookbook.fixture"
 COMPONENT = f"{PACKAGE}/.MainActivity"

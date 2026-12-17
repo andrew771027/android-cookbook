@@ -14,6 +14,8 @@ from android_cookbook.activity_launch_diagnostics import (
     parse_displayed_events,
 )
 
+pytestmark = pytest.mark.unit
+
 COLD_OUTPUT = """\
 Status: ok
 LaunchState: COLD

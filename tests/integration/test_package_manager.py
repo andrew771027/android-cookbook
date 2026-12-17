@@ -6,7 +6,10 @@ from android_cookbook.package_manager import (
     package_exists,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.requires_android,
+]
 
 
 def test_package_manager_returns_package(android_serial):

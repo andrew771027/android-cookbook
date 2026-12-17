@@ -6,7 +6,10 @@ from android_cookbook.properties import (
     get_property,
 )
 
-pytestmark = pytest.mark.integration
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.requires_android,
+]
 
 
 def test_can_read_product_model(android_serial):

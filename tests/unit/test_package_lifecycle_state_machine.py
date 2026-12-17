@@ -15,6 +15,8 @@ from hypothesis.stateful import (
 import android_cookbook.adb as adb_module
 import android_cookbook.package_manager as package_manager
 
+pytestmark = pytest.mark.unit
+
 
 class PackageState(Enum):
     NOT_INSTALLED = auto()

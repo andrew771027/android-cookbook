@@ -4,6 +4,8 @@ import pytest
 
 from android_cookbook import full_display_diagnostics as fd
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.mark.parametrize(
     "raw, expected",
@@ -411,3 +413,54 @@ def test_invalid_polling_config(timeout, interval):
             timeout_seconds=timeout,
             poll_interval=interval,
         )
+
+
+def test_parse_real_api36_display_logs():
+
+    output = (
+        "\nI/ActivityTaskManager(  686): Displayed "
+        "com.example.androidcookbook.fixture/.FullDisplayActivity for user 0: +1s650ms\n"
+        "I/ActivityTaskManager(  686): Fully drawn "
+        "com.example.androidcookbook.fixture/.FullDisplayActivity:+3s219ms\n"
+    )
+
+    events = fd.parse_display_events(output)
+
+    assert len(events) == 2
+
+    timing = fd.extract_display_timing(events)
+
+    assert timing.status == fd.DisplayStatus.COMPLETE
+
+    assert timing.ttid_ms == 1650
+    assert timing.ttfd_ms == 3219
+    assert timing.display_gap_ms == 1569
+
+
+def test_final_read_timeout_preserves_sample(monkeypatch, fake_clock):
+    sample = make_log("Displayed", "+500ms")
+
+    def read(serial, *, timeout):
+        if fake_clock.now == 0:
+            return sample
+        fake_clock.sleep(timeout)
+        raise fd.AdbTimeoutError("timed out")
+
+    monkeypatch.setattr(fd, "read_display_logcat", read)
+    result = fd.wait_for_full_display("emulator-5554", timeout_seconds=0.25)
+    assert result.raw_logcat == sample
+    assert result.timing.status == fd.DisplayStatus.MISSING_TTFD
+    assert result.timing.ttid_ms == 500
+
+
+@pytest.mark.parametrize("timeout", [0.1, 15])
+def test_adb_timeout_without_sample_or_before_deadline(monkeypatch, fake_clock, timeout):
+    def read(serial, *, timeout):
+        if timeout == 10 and fake_clock.now == 0:
+            return ""
+        fake_clock.sleep(timeout)
+        raise fd.AdbTimeoutError("timed out")
+
+    monkeypatch.setattr(fd, "read_display_logcat", read)
+    with pytest.raises(fd.AdbTimeoutError):
+        fd.wait_for_full_display("emulator-5554", timeout_seconds=timeout)

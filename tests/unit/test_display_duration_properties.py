@@ -1,7 +1,10 @@
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from android_cookbook.full_display_diagnostics import parse_duration_ms
+
+pytestmark = pytest.mark.unit
 
 
 @given(

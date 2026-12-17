@@ -12,6 +12,8 @@ from android_cookbook.startup_regression import (
     classify_delta,
 )
 
+pytestmark = pytest.mark.unit
+
 
 def make_policy(
     min_samples=30,
