@@ -8,6 +8,9 @@ then parses Logcat snapshots and matches ordered callback sequences.
 
 ```mermaid
 flowchart TD
+    DisplayCLI["examples/full_display_diagnostics.py"] --> Display["full_display_diagnostics.py"]
+    DisplayCLI --> LifecycleCommand
+    Display --> LifecycleCommand
     LaunchDiagnostics["activity_launch_diagnostics.py"] --> Subprocess
     LaunchDiagnostics --> LifecycleCommand
     ProcessRecovery["process_recovery.py"] --> LifecycleCommand
@@ -40,6 +43,8 @@ The diagram shows the ADB execution paths for reports and Activity helpers. All 
 
 | Module | Responsibility |
 | --- | --- |
+| [Full display CLI](../examples/full_display_diagnostics.py) | Isolate one launch, write logs and JSON, and clean up the process |
+| [`full_display_diagnostics.py`](../src/android_cookbook/full_display_diagnostics.py) | Launch the fixture, parse framework durations, and classify display timing |
 | [`startup_benchmark.py`](../examples/startup_benchmark.py) | Select a scenario, prepare the fixture, run diagnostics, and write benchmark artifacts |
 | [`startup_performance.py`](../src/android_cookbook/startup_performance.py) | Execute repeated experiments, classify samples, and aggregate measured runs |
 | [`startup_statistics.py`](../src/android_cookbook/startup_statistics.py) | Validate timing values and calculate descriptive statistics |
@@ -399,11 +404,16 @@ the Python helpers accept one explicitly.
 
 ## Tests
 
-Unit tests replace process or device calls with sample responses. Integration tests run
-ADB on the selected emulator or discover an online device, depending on the test.
+CI runs `make test_host`, which includes the unit suite and offline regression
+CLI tests. Device tests carry `requires_android`. Tests that modify the emulator
+also carry `destructive` and require explicit selection.
 
 | Test file | Checks |
 | --- | --- |
+| `tests/unit/test_display_duration_properties.py` | Generated durations and millisecond round trips |
+| `tests/unit/test_full_display_diagnostics.py` | API 36 log variants, duplicate events, timing status, launch arguments, and polling deadlines |
+| `tests/integration/test_full_dispaly_diagnostics.py` | Blocking and async launches, readiness events, and disabled reporting |
+| `tests/integration/test_full_display_cli.py` | Exit codes 0 and 2, raw files, report schema, and gap calculation |
 | `tests/unit/test_startup_baseline.py` | Snapshot loading, schema and run validation, and metadata compatibility |
 | `tests/unit/test_startup_regression.py` | Deltas, threshold modes, status aggregation, and insufficient data |
 | `tests/integration/test_startup_performance.py` | Destructive cold, warm, and hot CLI runs with artifact, sample, and timing count checks |
@@ -460,7 +470,7 @@ check APK existence once per session. Function-scoped cleanup rejects a pre-exis
 fixture package, then attempts force-stop and uninstallation in nested `finally` blocks.
 Uninstallation is attempted even if force-stop fails; cleanup failures remain visible. The generated APK comes from `fixtures/test-app` through `scripts/build-test-apk.sh`
 and is ignored by Git. Tests skip if the expected APK is missing or emulator selection fails.
-All five carry `integration` and `destructive` markers. `pytest.ini` excludes destructive
+All five carry `integration`, `requires_android`, and `destructive`. `pytest.ini` excludes destructive
 tests by default; select `-m "integration and destructive"` to run them.
 The lifecycle unit tests do not cover false results or exceptions. See the
 [lifecycle test instructions](recipes/v0.4.1-package-lifecycle.md#5-run-the-tests).
@@ -476,11 +486,29 @@ APK and online device enables it automatically.
 The `100 × 30` and `3 × 5` settings are example/step budgets, not fixed transition counts.
 See the [state machine recipe](recipes/v0.4.1-package-lifecycle.md#6-test-the-package-lifecycle-as-a-state-machine).
 
+## Full display diagnostics
+
+`examples/full_display_diagnostics.py` isolates one cold launch by force-stopping
+the package and clearing Logcat. It calls `launch_full_display_activity()` in
+`full_display_diagnostics.py`, which passes the mode, delay, and reporting flag
+to `.FullDisplayActivity` and checks for `Status: ok` in `am start -W` output.
+
+`wait_for_full_display()` polls filtered Logcat snapshots every 200 ms by default.
+It parses each snapshot independently so repeated reads of the same event do
+not count as duplicate launches. A complete or invalid result ends polling.
+At the deadline, a final `AdbTimeoutError` can reuse a previous snapshot. Earlier
+timeouts and timeouts without a sample propagate to the caller.
+
+The CLI saves the launch output, final snapshot, and timing report, then attempts
+to force-stop the fixture. The [display report](recipes/v0.5.7-full-display-diagnostics.md)
+uses framework events and has its own schema. The startup regression CLI expects
+benchmark artifacts and cannot compare these reports.
+
 ## Commit verification
 
 Test skip conditions describe runtime behavior, not a successful commit check. Before
 every commit, rebuild the fixture APK and run the entire unit and integration suites
-with `make test` on a dedicated emulator. The Makefile clears the default marker filter
+with `make test_all` on a dedicated emulator. The Makefile clears the default marker filter
 to include destructive tests. All tests must pass without skips or deselection.
 Run sequentially with only the dedicated emulator online, because device selection
 varies between tests and Activity lifecycle tests clear shared Logcat. Follow the

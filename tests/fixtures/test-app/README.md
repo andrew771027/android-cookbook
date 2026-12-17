@@ -1,12 +1,30 @@
 # Android Cookbook test APK
 
-This directory receives the APK used by the
-[v0.4.1 package lifecycle tests](../../../docs/recipes/v0.4.1-package-lifecycle.md).
-The generated APK is ignored by Git. Build it locally before running device tests.
+The build script copies the debug APK here for package, Activity, and startup
+tests. Git ignores the generated APK. Rebuild it after changing the fixture.
+
+## Activity overview
+
+The diagram shows how the tests use each Activity, with `FullDisplayActivity` in `async` mode.
+
+```mermaid
+graph TD
+    A[Cookbook Test APK] --> B[MainActivity]
+    A --> C[FullDisplayActivity]
+    B --> D[Lifecycle / State Recovery]
+    B --> E[Existing Startup Benchmark]
+    C --> F[Initial Display]
+    C --> G[Async Initialization]
+    G --> H[reportFullyDrawn]
+    F --> I[Android Framework Logs]
+    H --> I
+    I --> J[Python Diagnostics]
+    J --> K[TTID / TTFD / Display Gap]
+```
 
 ## Build the APK
 
-Prepare JDK 17, Gradle 9.3.1, and the Android Environment SDK with Platform 36 and
+Use JDK 17, the checked-in Gradle 9.3.1 wrapper, Android SDK Platform 36, and
 Build Tools 36.0.0. Follow the
 [step-by-step build guide](../../../docs/recipes/v0.4.2-test-apk-fixture.md#build-the-test-apk)
 for setup, then run from the repository root:
@@ -34,7 +52,11 @@ Activity accepts `cookbook_action=increment` or `report`. See
 [Activity recreation](../../../docs/recipes/v0.5.2-activity-recreation.md). Rotation tests
 change system settings and attempt to restore the captured values during teardown.
 
-The current fixture version is v0.5.4 (`versionCode=6`). Since v0.5.3, state logs append
+The [full display recipe](../../../docs/recipes/v0.5.7-full-display-diagnostics.md)
+launches `.FullDisplayActivity` explicitly. It logs readiness under `CookbookDisplay`
+and can call `reportFullyDrawn()` after the ready frame commits.
+
+The current fixture version is v0.5.7 (`versionCode=7`). Since v0.5.3, state logs append
 `pid=<Process.myPid()>` while retaining the v0.5.2 marker. The process recovery parser
 requires this field; an older APK can install successfully and still cause state-event
 timeouts. Only `created` reports whether `savedInstanceState` was received.
@@ -55,19 +77,15 @@ Rebuild with `./scripts/build-test-apk.sh` after source changes so tests install
 
 ## Run the device tests
 
-Start the Android Environment emulator and confirm it appears in `adb devices -l`.
-Select a dedicated emulator, then opt in to destructive tests:
+Keep only the dedicated emulator online. The following commands remove any
+manual installation of the disposable fixture and run all destructive tests,
+including the startup benchmark and full display CLI tests.
 
 ```bash
 export ANDROID_SERIAL=emulator-5554
-PYTHONPATH=src poetry run pytest \
-  tests/integration/test_package_lifecycle.py \
-  tests/integration/test_package_lifecycle_state_machine.py \
-  tests/integration/test_activity_manager.py \
-  tests/integration/test_activity_lifecycle.py \
-  tests/integration/test_activity_recreation.py \
-  tests/integration/test_process_recovery.py \
-  tests/integration/test_activity_launch_diagnostics.py -m "integration and destructive" -v
+adb devices -l
+make cleanup_apk
+make test_destructive
 ```
 
 The tests install, inspect, clear, and uninstall the app. The state machine also checks

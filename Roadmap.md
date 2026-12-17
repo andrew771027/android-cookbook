@@ -20,9 +20,10 @@ inspection, testing, and automation.
 | [v0.5.4: Activity launch diagnostics](docs/recipes/v0.5.4-activity-launch-diagnostics.md) | Compare PID, Activity identity, and lifecycle events for cold, warm, and hot launches; parse optional launch timings |
 | [v0.5.5: Startup performance analysis](docs/recipes/v0.5.5-startup-performance-analysis.md) | Repeat cold, warm, and hot launches, summarize timings, and export experiment artifacts |
 | [v0.5.6: Startup regression analysis](docs/recipes/v0.5.6-startup-regression-analysis.md) | Compare compatible baseline and candidate artifacts offline and report threshold decisions |
+| [v0.5.7: Full display diagnostics](docs/recipes/v0.5.7-full-display-diagnostics.md) | Compare initial display with app readiness using framework logs |
 
 Recipe numbers describe the learning sequence. The package version in `pyproject.toml`
-is currently `0.5.6`.
+is currently `0.5.7`.
 
 ## Planned topics
 

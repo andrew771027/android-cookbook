@@ -7,15 +7,29 @@ Review release checks as applicable.
 
 - [ ] Review the diff for unintended changes.
 - [ ] Check that tests cover any behavior you changed.
-- [ ] Rebuild the fixture APK with `./scripts/build-test-apk.sh`. For v0.5.6, confirm
-  the reused fixture version is `0.5.4` (`versionCode=6`) and `CookbookState` logs include `pid`; an older APK without it cannot satisfy the
-  process recovery parser even though the state marker remains v0.5.2.
+- [ ] Rebuild the fixture APK with `./scripts/build-test-apk.sh`. For v0.5.7, confirm
+  the APK is version `0.5.7` (`versionCode=7`) and exports `.FullDisplayActivity`.
+  Process recovery still needs `pid` in the v0.5.2 `CookbookState` logs.
 - [ ] Prepare an online dedicated emulator and remove any existing fixture installation.
-- [ ] Run `make test` to execute the full unit and integration suites, including destructive tests.
+- [ ] Run `make test_all` to execute the full unit and integration suites, including destructive tests.
 - [ ] Confirm every unit and integration test passed, with no failures, errors, skips,
   or deselected tests. Resolve missing devices, APKs, or other prerequisites and rerun
   before committing. A run with skipped or deselected tests is incomplete verification.
 - [ ] Run `git diff --check`.
+
+### Reproduce CI locally
+
+The [workflow](.github/workflows/ci.yml) runs on branch pushes and pull requests
+targeting `main`. Use Python 3.14 and JDK 17 to reproduce its two jobs.
+
+```bash
+poetry run pre-commit run --all-files
+make test_host
+```
+
+The full hook run includes the [Java formatter](docs/environment.md#optional-development-checks).
+Review formatter changes and rerun the hooks. CI excludes Android tests, so
+complete the emulator checks below before committing.
 
 ### Run the full integration suite
 
@@ -40,10 +54,10 @@ adb -s "$ANDROID_SERIAL" uninstall com.example.androidcookbook.fixture
 Run the full test suite sequentially with the prepared emulator.
 
 ```bash
-make test
+make test_all
 ```
 
-`make test` clears the default `not destructive` filter in `pytest.ini` with `-m ""`
+`make test_all` clears the default `not destructive` filter in `pytest.ini` with `-m ""`
 and reports any skip reasons.
 
 These tests install, clear, enable, disable, force-stop, and uninstall the disposable
@@ -61,11 +75,17 @@ before treating passing tests as complete launch validation.
 The startup benchmark integration tests run the CLI for cold, warm, and hot
 launches and check the generated artifacts. The startup regression integration
 tests use synthetic benchmark artifacts to verify the report and exit codes
-without an emulator. Both run in `make test`. See the
+without an emulator. Both run in `make test_all`. See the
 [benchmark checks](docs/recipes/v0.5.5-startup-performance-analysis.md#verify-the-benchmark)
 and [regression checks](docs/recipes/v0.5.6-startup-regression-analysis.md#verify-the-comparison)
 for targeted commands. Remove a manually installed fixture before starting the
 full suite.
+
+Run the [full display checks](docs/recipes/v0.5.7-full-display-diagnostics.md#verify-the-diagnostics)
+with the rebuilt APK. Confirm that both initialization modes produce complete
+timings and that disabling reporting yields `missing_ttfd` and CLI exit code 2.
+Use `make test_host` for local checks without Android. Both `make test` and
+`make test_integration` exclude destructive tests.
 
 Keep the emulator unlocked and avoid other automation during
 the run. Activity recreation tests also modify `accelerometer_rotation` and

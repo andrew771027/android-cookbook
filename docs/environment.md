@@ -10,7 +10,8 @@ The command examples use Bash or Zsh; run project commands from the repository r
 | Git | Yes | Source control |
 | Python 3.14+ | Yes | Version declared by `pyproject.toml` |
 | Poetry 2.x | Yes | Dependencies and virtual environments |
-| Android SDK Platform Tools | Yes | Provides `adb` and `fastboot` |
+| JDK 17 | For Java formatting and APK builds | Provides Java for pre-commit and Gradle |
+| Android SDK Platform Tools | For device commands and tests | Provides `adb` and `fastboot` |
 | Android Emulator or physical device | For device commands | Supplies live output. The shared pytest fixture requires an emulator |
 
 Poetry installs `pytest`, `hypothesis`, and `pre-commit` from the project dependencies.
@@ -133,30 +134,19 @@ Follow [Build the test APK](recipes/v0.4.2-test-apk-fixture.md#build-the-test-ap
 for Java and SDK configuration.
 Use an emulator or device running API 31 or later.
 
-The fixed-sequence package lifecycle, APK installation, Activity Manager, Activity
-lifecycle, recreation, process recovery, launch diagnostics, and startup benchmark tests require an online
-dedicated emulator selected with `ANDROID_SERIAL`:
-
-```bash
-export ANDROID_SERIAL=emulator-5554
-PYTHONPATH=src poetry run pytest tests/integration/test_activity_manager.py \
-  tests/integration/test_fixutre_apk.py \
-  tests/integration/test_package_lifecycle.py \
-  tests/integration/test_activity_lifecycle.py \
-  tests/integration/test_activity_recreation.py \
-  tests/integration/test_process_recovery.py \
-  tests/integration/test_activity_launch_diagnostics.py \
-  tests/integration/test_startup_performance.py -m "integration and destructive" -v
-```
+The destructive suite includes package lifecycle, Activity, startup benchmark,
+and full display tests. Use only one dedicated emulator and run sequentially.
+The state machine selects the first online device even when you set `ANDROID_SERIAL`.
 
 Shared fixtures skip for an unset, non-emulator, or unavailable serial. They fail if the
-fixture package is already installed. Remove a leftover manual installation before running:
+fixture package is already installed. Remove any manual installation of the disposable fixture before running the suite.
 
 ```bash
-adb -s "$ANDROID_SERIAL" uninstall com.example.androidcookbook.fixture
+make cleanup_apk
+make test_destructive
 ```
 
-Activity tests require the current v0.5.4 fixture APK. Its lifecycle marker remains
+Activity tests require the current v0.5.7 fixture APK. Its lifecycle marker remains
 `android-cookbook-v0.5.1`; state logs retain `android-cookbook-v0.5.2` and now include `pid`.
 After changing the Java source,
 run `./scripts/build-test-apk.sh` to refresh the APK that pytest installs; `installDebug`
@@ -185,7 +175,7 @@ tests skip if their process-survival preconditions are unavailable; a skip is in
 commit verification. See [Activity launch diagnostics](recipes/v0.5.4-activity-launch-diagnostics.md)
 for commands and current validation limitations.
 
-To run the startup benchmark, install the v0.5.4 fixture APK on
+To run the startup benchmark, install the v0.5.7 fixture APK on
 an unlocked, dedicated emulator. The benchmark uses the existing Python and
 ADB setup. It clears shared Logcat and leaves the fixture installed after the
 run. Use `make cleanup_apk` with the same `ANDROID_SERIAL` before running the
@@ -209,14 +199,24 @@ To exclude tests marked destructive:
 PYTHONPATH=src poetry run pytest tests/integration -m "integration and not destructive"
 ```
 
-The `integration` and `destructive` markers are registered in `pytest.ini`. The device
-discovery test checks for any online device. The lifecycle state machine selects the
-first online device. The remaining integration tests use the shared emulator fixture.
-`PYTHONPATH=src poetry run pytest` uses the default filter in `pytest.ini` and excludes
-destructive tests. `make test` clears that filter with `-m ""` to run all unit and
-integration tests. `make test_all_integration` uses `-m integration` to run all
-integration tests, including destructive tests. Activity Manager needs no additional
-Python dependencies; see the [v0.5.0 recipe](recipes/v0.5.0-activity-manager.md).
+Use the markers in `pytest.ini` to select tests by scope and device access.
+
+| Marker | What it selects |
+| --- | --- |
+| `unit` | Python tests that run on the host |
+| `integration` | Tests across components, including offline regression CLI tests |
+| `requires_android` | Tests that need a live Android connection |
+| `destructive` | Tests that modify device or app state |
+
+`make test_host` excludes `requires_android`. The default `make test` excludes
+`destructive` and still runs read-only Android tests. An explicit pytest `-m`
+replaces the default filter. For example, `-m integration` includes destructive
+tests. See the [Make targets](../README.md#before-committing) for other selections.
+
+For [full display diagnostics](recipes/v0.5.7-full-display-diagnostics.md),
+use a dedicated, unlocked emulator with hardware acceleration. Build the v0.5.7
+APK and install it for manual CLI runs. Integration tests install it themselves.
+The CLI clears shared Logcat, so run one experiment at a time.
 
 ## 6. Verify before committing
 
@@ -230,7 +230,7 @@ fixture installation as described above, and run sequentially without other auto
 export ANDROID_SERIAL=emulator-5554
 adb devices -l
 adb -s "$ANDROID_SERIAL" get-state
-make test
+make test_all
 git diff --check
 ```
 
@@ -245,3 +245,13 @@ removes the fixture package. See the
 poetry run pre-commit install
 poetry run pre-commit run --all-files
 ```
+
+The Java hook requires JDK 17 on `PATH`. The hook runs
+[`scripts/format_java.py`](../scripts/format_java.py). On first use it downloads
+`google-java-format` 1.22.0 from Maven Central and verifies its SHA-256
+checksum. It caches the JAR under `$XDG_CACHE_HOME/android-cookbook`
+(default `~/.cache/android-cookbook`). Run
+`poetry run pre-commit run google-java-format --all-files` to apply AOSP
+formatting without reflowing long strings. Review and stage any changes before
+retrying the commit. The script verifies the cached JAR on each run. If the
+checksum fails, remove the file identified in the error and rerun the hook.
