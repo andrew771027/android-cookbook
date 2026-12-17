@@ -4,7 +4,7 @@ import time
 from dataclasses import dataclass
 from enum import Enum
 
-from android_cookbook.activity_lifecycle import run_adb_command
+from android_cookbook.activity_lifecycle import AdbTimeoutError, run_adb_command
 
 PACKAGE = "com.example.androidcookbook.fixture"
 ACTIVITY = ".FullDisplayActivity"
@@ -312,7 +312,7 @@ def wait_for_full_display(
 
     deadline = time.monotonic() + timeout_seconds
 
-    raw_logcat = ""
+    raw_logcat = None
 
     timing = extract_display_timing(
         [],
@@ -326,10 +326,16 @@ def wait_for_full_display(
         if remaining <= 0:
             break
 
-        raw_logcat = read_display_logcat(
-            serial,
-            timeout=min(10.0, remaining),
-        )
+        try:
+            raw_logcat = read_display_logcat(
+                serial,
+                timeout=min(10.0, remaining),
+            )
+        except AdbTimeoutError:
+            # Only the observation deadline can end polling with a prior sample.
+            if raw_logcat is None or time.monotonic() < deadline:
+                raise
+            break
 
         events = parse_display_events(raw_logcat)
 
@@ -348,5 +354,5 @@ def wait_for_full_display(
 
     return DisplayObservation(
         timing=timing,
-        raw_logcat=raw_logcat,
+        raw_logcat=raw_logcat or "",
     )

@@ -10,7 +10,7 @@ import android.view.Gravity;
 import android.view.ViewTreeObserver;
 import android.widget.TextView;
 
-public class FillDisplayActivity extents Activity{
+public class FullDisplayActivity extends Activity {
 
     private static final String TAG = "CookbookDisplay";
 
@@ -32,53 +32,35 @@ public class FillDisplayActivity extents Activity{
 
         long elapsedMs = SystemClock.elapsedRealtime() - createdAtMs;
 
-        Log i(
-            TAG,
-            "marker=" + MARKER
-                    + " event=" + event
-                    + " elapsed_ms" + elapsedMs
-        );
+        Log.i(TAG, "marker=" + MARKER + " event=" + event + " elapsed_ms=" + elapsedMs);
     }
 
-    //建立Activity與實驗前置條件
+    // 建立Activity與實驗前置條件
     @Override
-    protected void onCreate(Bundle savedInstanceState){
+    protected void onCreate(Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
 
         createdAtMs = SystemClock.elapsedRealtime();
 
-        String mode = getIntent().elapsedRealtime();
-
-        String mode = getIntent().getStringExtra(
-            "cookbook_display_mode"
-        );
+        String mode = getIntent().getStringExtra("cookbook_display_mode");
 
         if (mode == null) {
             mode = "async";
         }
 
-        long requestedDelay = getIntent().getLongExtra(
-            "cookbook_delay_ms",
-            1500L
-        );
+        long requestedDelay = getIntent().getLongExtra("cookbook_delay_ms", 1500L);
 
-        long delayMs = Math.max(
-            0L,
-            Main.min(requestedDelay, MAX_DELAY_MS)
-        );
+        long delayMs = Math.max(0L, Math.min(requestedDelay, MAX_DELAY_MS));
 
-        boolean shouldReport = getIntent().getBooleanExtra(
-            "cookbook_report_fully_drawn",
-            true,
-        )
+        boolean shouldReport = getIntent().getBooleanExtra("cookbook_report_fully_drawn", true);
 
         logEvent("created");
 
         // Intentional main-thread blocking.
         // For controlled experiments only.
-        if ("blocking".equals(mode)){
-            SystemClock.sleep(delayMs);     //刻意模擬 Blocking Initialization
+        if ("blocking".equals(mode)) {
+            SystemClock.sleep(delayMs); // 刻意模擬 Blocking Initialization
         }
 
         content = new TextView(this);
@@ -94,62 +76,54 @@ public class FillDisplayActivity extents Activity{
         long asyncDelay = "blocking".equals(mode) ? 0L : delayMs;
 
         // 模擬非同步初始初始化等待
-        handler.postDelayed(
-            () -> completeInitialization(shouldReport),
-            asyncDelay
-        );
+        handler.postDelayed(() -> completeInitialization(shouldReport), asyncDelay);
     }
 
     // 更新完整內容
-    private void completeInitialization(boolean shouldReport){
+    private void completeInitialization(boolean shouldReport) {
 
-        if (destroyed || isFinishing()){
-            return ;
+        if (destroyed || isFinishing()) {
+            return;
         }
 
         content.setText("Ready");
 
         logEvent("content_ready");
 
-        if (!shouldReport){
+        if (!shouldReport) {
             logEvent("report_disabled");
             return;
         }
 
-        content.post(() -> {
+        content.post(
+                () -> {
+                    if (destroyed || isFinishing()) {
+                        return;
+                    }
 
-            if(destroyed || isFinishing()){
-                return;
-            }
+                    if (!content.isHardwareAccelerated()) {
+                        logEvent("frame_commit_unavailable");
+                        return;
+                    }
 
-            if(!content.isHardwareAccelerated()){
-                logEvent("frame_commit_unavailable");
-                return;
-            }
+                    ViewTreeObserver observer = content.getViewTreeObserver();
 
-            ViewTreeObserver observer = content.getViewTreeObserver();
+                    if (!observer.isAlive()) {
+                        logEvent("frame_commit_unavailable");
+                        return;
+                    }
 
-            if (!content.isAlive()){
-                logEvent("frame_commit_unavailable");
-                return;
-            }
+                    observer.registerFrameCommitCallback(() -> handler.post(this::reportReady));
 
-            observer.registerFrameCommitCallbcak(
-                () -> handle.post(
-                    this::reportReady
-                )
-            );
-
-            // Request another frame containing
-            // the completed UI.
-            content.invalidate();
-
-        });
+                    // Request another frame containing
+                    // the completed UI.
+                    content.invalidate();
+                });
     }
 
-    private void reportReady(){
+    private void reportReady() {
 
-        if ( destroyed || isFinishing() || fullDrawnReported ){
+        if (destroyed || isFinishing() || fullDrawnReported) {
             return;
         }
 
@@ -159,12 +133,11 @@ public class FillDisplayActivity extents Activity{
 
         // 通知Android完整畫面準備完成
         reportFullyDrawn();
-
     }
 
     // 清除尚未執行的Callback
     @Override
-    protected void onDestroy(){
+    protected void onDestroy() {
 
         destroyed = true;
 
@@ -174,5 +147,4 @@ public class FillDisplayActivity extents Activity{
 
         super.onDestroy();
     }
-
 }

@@ -139,14 +139,14 @@ def main() -> int:
             },
             "timing": {
                 **asdict(timing),
-                "delay_gap_ms": timing.display_gap_ms,
+                "display_gap_ms": timing.display_gap_ms,
             },
         }
 
         (directory / "display_timing.json").write_text(
             json.dumps(
                 payload,
-                intent=2,
+                indent=2,
                 allow_nan=False,
             )
             + "\n",
@@ -155,7 +155,7 @@ def main() -> int:
 
         print(f"Status: {timing.status.value}")
         print(f"TTID: {timing.ttid_ms}")
-        print(f"TTFDL {timing.ttfd_ms}")
+        print(f"TTFD: {timing.ttfd_ms}")
         print(f"Display Gap: {timing.display_gap_ms} ms")
         print(f"Artifacts: {directory}")
 

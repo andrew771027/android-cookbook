@@ -33,6 +33,10 @@ class LifecycleError(RuntimeError):
     pass
 
 
+class AdbTimeoutError(LifecycleError):
+    pass
+
+
 @dataclass(frozen=True)
 class LifecycleEvent:
     instance_id: str
@@ -67,7 +71,7 @@ def run_adb_command(
         )
 
     except subprocess.TimeoutExpired as exc:
-        raise LifecycleError(f"ADB command timed out: {command}") from exc
+        raise AdbTimeoutError(f"ADB command timed out: {command}") from exc
 
     if result.returncode != 0:
         raise LifecycleError(

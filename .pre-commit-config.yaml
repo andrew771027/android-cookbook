@@ -40,3 +40,12 @@ repos:
         args:
           - --max-line-length=100
           - --ignore=E131,E203,W503
+
+  - repo: local
+    hooks:
+      - id: google-java-format
+        name: Format Java (AOSP)
+        language: system
+        entry: python scripts/format_java.py
+        types: [java]
+        require_serial: true
