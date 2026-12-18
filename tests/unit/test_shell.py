@@ -1,9 +1,13 @@
+import pytest
+
 from android_cookbook.shell import (
     get_current_user,
     get_working_directory,
     list_root_directory,
     run_shell,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_run_shll(monkeypatch):

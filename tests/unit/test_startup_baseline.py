@@ -8,6 +8,8 @@ from android_cookbook.startup_baseline import (
     load_snapshot,
 )
 
+pytestmark = pytest.mark.unit
+
 
 def test_load_snapshot(snapshot_factory):
     directory = snapshot_factory("baseline")

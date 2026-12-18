@@ -10,6 +10,7 @@ from android_cookbook.package_manager import (
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.requires_android,
     pytest.mark.destructive,
 ]
 

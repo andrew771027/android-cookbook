@@ -1,6 +1,10 @@
 import subprocess
 
+import pytest
+
 from android_cookbook.adb import AdbDevice, get_property, list_devices
+
+pytestmark = pytest.mark.unit
 
 
 def test_list_devices(monkeypatch):

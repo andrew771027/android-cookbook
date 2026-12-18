@@ -13,6 +13,8 @@ from android_cookbook.startup_performance import (
     run_benchmark,
 )
 
+pytestmark = pytest.mark.unit
+
 
 def make_observation(
     total_time=400,

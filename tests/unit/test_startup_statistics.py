@@ -5,6 +5,8 @@ from android_cookbook.startup_statistics import (
     summarize,
 )
 
+pytestmark = pytest.mark.unit
+
 
 def test_summarize_values():
     result = summarize(

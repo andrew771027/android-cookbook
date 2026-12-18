@@ -24,8 +24,13 @@ startup_benchmark = PYTHONPATH=src poetry run python3 examples/startup_benchmark
 	build_apk \
 	test \
 	test_unit \
+	test_host \
 	test_integration \
+	test_host_integration \
+	test_android \
+	test_destructive \
 	test_all_integration \
+	test_all \
 	run_startup_benchmark \
 	run_startup_regression
 
@@ -49,18 +54,36 @@ build_apk:
 init_android_serial:
 	@echo "ANDROID_SERIAL=$$ANDROID_SERIAL"
 
+pytest_cmd = PYTHONPATH=src poetry run pytest -v -rs
+
+# 預設沿用 pytest.ini 的篩選條件。
 test:
-	@PYTHONPATH=src poetry run pytest -v -rs -m "" ./tests
+	@$(pytest_cmd)
 
 test_unit:
-	@PYTHONPATH=src poetry run pytest -v ./tests/unit
+	@$(pytest_cmd) -m "unit"
+
+test_host:
+	@$(pytest_cmd) -m "not requires_android"
 
 test_integration:
-	@PYTHONPATH=src poetry run pytest -v -m 'integration and destructive' ./tests/integration
+	@$(pytest_cmd) -m "integration and not destructive"
 
+test_host_integration:
+	@$(pytest_cmd) -m "integration and not requires_android"
+
+test_android:
+	@$(pytest_cmd) -m "requires_android and not destructive"
+
+# 以下目標會修改 Android 裝置或 App 狀態。
+test_destructive:
+	@$(pytest_cmd) -m "destructive"
 
 test_all_integration:
-	@PYTHONPATH=src poetry run pytest -v -m 'integration' ./tests/integration
+	@$(pytest_cmd) -m "integration"
+
+test_all:
+	@$(pytest_cmd) -m ""
 
 run_startup_benchmark:
 	@$(startup_benchmark)

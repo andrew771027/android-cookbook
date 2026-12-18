@@ -1,8 +1,12 @@
+import pytest
+
 from android_cookbook.package_lifecycle import (
     PackageLifecycleResult,
     run_package_lifecycle,
 )
 from android_cookbook.package_manager import PackagePath
+
+pytestmark = pytest.mark.unit
 
 
 def test_run_package_lifecycle(

@@ -1,3 +1,5 @@
+import pytest
+
 from android_cookbook.properties import (
     AndroidProperty,
     DeviceProperties,
@@ -8,6 +10,8 @@ from android_cookbook.properties import (
     parse_property_line,
 )
 from android_cookbook.shell import ShellResult
+
+pytestmark = pytest.mark.unit
 
 
 def test_parse_property_line():

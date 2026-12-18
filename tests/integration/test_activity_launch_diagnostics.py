@@ -30,6 +30,7 @@ PACKAGE = "com.example.androidcookbook.fixture"
 
 pytestmark = [
     pytest.mark.integration,
+    pytest.mark.requires_android,
     pytest.mark.destructive,
 ]
 

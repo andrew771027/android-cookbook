@@ -5,17 +5,17 @@ covers device discovery, shell commands, system properties, package management,
 Activity Manager operations, Activity lifecycle observation, and rotation-driven Activity
 recreation, background process death, saved state recovery, and cold, warm, and hot
 launch diagnostics. You can repeat startup scenarios, export timing artifacts, and
-compare them offline against an approved baseline in v0.5.6.
+compare them offline against an approved baseline. In v0.5.7, you can also
+measure how long the app takes to show its first frame and report ready content.
 
 ## Before you begin
 
-Install Python 3.14 or later, Poetry 2.x, and Android SDK Platform Tools. To run device
-commands, connect an emulator or enable USB debugging on a physical device.
+Install Python 3.14 or later and Poetry 2.x for host tests. Device commands
+also require Android SDK Platform Tools and a connected device.
 See [Set up your environment](docs/environment.md) for instructions.
 
-To build the test APK, use JDK 17 and Gradle 9.3.1 together with the Android
-Environment SDK and build tools: Android SDK Platform 36 and Build Tools 36.0.0.
-Platform Tools provides ADB; APK compilation also needs the SDK platform and Build Tools.
+The Java formatter and fixture build use JDK 17. The build also uses the
+checked-in Gradle 9.3.1 wrapper, Android SDK Platform 36, and Build Tools 36.0.0.
 Follow [Build the test APK](docs/recipes/v0.4.2-test-apk-fixture.md#build-the-test-apk)
 for Gradle installation, the macOS Homebrew workaround, SDK setup, and build commands.
 
@@ -99,6 +99,20 @@ The CLI reports changes in median and P95 against the default policy.
 See [Startup regression analysis](docs/recipes/v0.5.6-startup-regression-analysis.md) for compatibility
 checks, thresholds, and exit codes.
 
+## Measure time to full display
+
+With the v0.5.7 fixture installed on a dedicated emulator, compare the first frame
+with the point when the app reports ready content. The CLI force-stops the fixture
+and clears shared Logcat before each launch.
+
+```bash
+PYTHONPATH=src poetry run python examples/full_display_diagnostics.py \
+  --serial emulator-5554 --mode async --delay-ms 1500
+```
+
+See [Full display diagnostics](docs/recipes/v0.5.7-full-display-diagnostics.md)
+for installation, blocking mode, and how to interpret missing timings.
+
 ## Run tests
 
 ```bash
@@ -112,51 +126,35 @@ PYTHONPATH=src poetry run pytest tests/integration
 PYTHONPATH=src poetry run pytest
 ```
 
-Build the disposable APK before running package lifecycle, Activity Manager, Activity
-lifecycle, Activity recreation, process recovery, launch diagnostics, or startup
-benchmark integration tests:
+Run `make test_host` to reproduce the [CI test job](.github/workflows/ci.yml).
+It includes unit tests and the offline startup regression CLI tests. The default
+`make test` also runs read-only Android checks.
 
-```bash
-./scripts/build-test-apk.sh
-```
-
-The fixed-sequence package lifecycle, Activity Manager, Activity lifecycle, Activity
-recreation, process recovery, and launch diagnostics tests use the dedicated emulator selected by
-`ANDROID_SERIAL`. Opt in to these destructive tests explicitly:
+For device tests, keep only a dedicated emulator (API 31 or later) online.
+Device discovery accepts any online device. The package lifecycle state machine
+uses the first online device. The other device tests use `ANDROID_SERIAL` and
+skip if it does not select an online `emulator-*` device.
 
 ```bash
 export ANDROID_SERIAL=emulator-5554
-PYTHONPATH=src poetry run pytest tests/integration/test_activity_manager.py \
-  tests/integration/test_package_lifecycle.py \
-  tests/integration/test_activity_lifecycle.py \
-  tests/integration/test_activity_recreation.py \
-  tests/integration/test_process_recovery.py \
-  tests/integration/test_activity_launch_diagnostics.py -m "integration and destructive" -v
+make test_android
 ```
 
-The tests require the fixture package to be absent before setup, then install and remove it.
-Activity tests launch `.MainActivity`, inspect its process, force-stop, restart, and read
-diagnostics. Activity lifecycle tests observe launch, Home, return from Home, and graceful
-finish through Logcat. They clear the shared Logcat buffer, so run them sequentially on
-a dedicated emulator. Rebuild the APK after changing the fixture source. The state machine
-also enables and disables the package. Use an Android Environment
-emulator running API 31 or later. See [Build the test APK](docs/recipes/v0.4.2-test-apk-fixture.md)
-for setup and [Package lifecycle](docs/recipes/v0.4.1-package-lifecycle.md) for test behavior.
-The state machine uses a `100 × 30` example/step budget in unit tests and `3 × 5`
-on a device. Device tests skip when the required APK or an online device is unavailable;
-the state machine also rejects an empty APK before connecting to the device.
-
-To run integration checks without tests marked destructive:
+To run tests that change device or app state, rebuild the
+[fixture APK](docs/recipes/v0.4.2-test-apk-fixture.md), remove any manual
+installation of the disposable package, and run sequentially.
 
 ```bash
-PYTHONPATH=src poetry run pytest tests/integration -m "integration and not destructive"
+make build_apk
+make cleanup_apk
+make test_destructive
 ```
 
-Read-only integration tests and the lifecycle state machine use the first online device.
-Tests using the shared fixtures require `ANDROID_SERIAL` to name an online `emulator-*`
-device and skip if that selection is missing or unavailable. `pytest.ini` excludes
-`destructive` tests by default; an explicit `-m integration` includes them. If ADB is
-missing or a command fails, the tests report an error.
+These tests install and uninstall the fixture, change package and rotation
+settings, launch Activities, and clear shared Logcat. The shared setup fails
+if the package is already installed. The state machine manages its own cleanup.
+See the [fixture overview](tests/fixtures/test-app/README.md#activity-overview)
+for the two Activities and their test coverage.
 
 ### Before committing
 
@@ -172,7 +170,7 @@ adb devices -l
 adb -s "$ANDROID_SERIAL" get-state
 # If the fixture is installed, uninstall it before testing.
 adb -s "$ANDROID_SERIAL" shell pm list packages com.example.androidcookbook.fixture
-make test
+make test_all
 git diff --check
 ```
 
@@ -200,24 +198,32 @@ The Makefile exports `ANDROID_SERIAL`, defaulting to `emulator-5554`. Override i
 | Target | Behavior |
 | --- | --- |
 | `make run_startup_benchmark` | Measure 30 cold launches after 3 warm-up runs on the selected emulator |
+| `make run_startup_regression` | Prepare a cold baseline, build and install the candidate, then compare benchmark artifacts |
 | `make build_apk` | Build and copy the fixture APK |
 | `make init_android_serial` | Print the selected serial |
 | `make cleanup_apk` | Uninstall the fixture if present; leave an absent package alone |
-| `make test_unit` | Run all unit tests |
-| `make test_integration` | Run only tests marked both `integration` and `destructive` |
-| `make test_all_integration` | Run the complete integration suite, including destructive tests |
-| `make test` | Run all unit and integration tests, including destructive tests |
+| `make test` | Use the default pytest.ini filter, which excludes destructive tests |
+| `make test_unit` | Run unit tests |
+| `make test_host` | Run all tests that can run without Android |
+| `make test_integration` | Run non-destructive integration tests |
+| `make test_host_integration` | Run integration tests that can run without Android |
+| `make test_android` | Run read-only Android tests |
+| `make test_destructive` | Run tests that modify Android device or app state |
+| `make test_all_integration` | Run all integration tests, including destructive tests |
+| `make test_all` | Run all tests, including destructive tests |
 
-`make test` clears the default marker filter in `pytest.ini` with `-m ""` and reports skip reasons.
-Build the fixture APK and prepare a dedicated emulator before running it.
+Build the fixture APK and prepare a dedicated emulator before running any of the last three targets.
 
 ## Find your way around
 
 | Path | Contents |
 | --- | --- |
+| [`scripts/format_java.py`](scripts/format_java.py) | Verify and run Google Java Format for the Java pre-commit hook |
 | `examples/startup_benchmark.py` | Benchmark CLI and cold, warm, and hot scenario setup |
 | `src/android_cookbook/startup_performance.py` | Repeated runs, sample classification, and summary aggregation |
 | `src/android_cookbook/startup_statistics.py` | Descriptive timing statistics |
+| `examples/full_display_diagnostics.py` | Run one cold launch and save logs and display timings |
+| `src/android_cookbook/full_display_diagnostics.py` | Parse framework events and classify TTID and TTFD |
 | `examples/startup_regression.py` | Compare saved benchmark artifacts and write a JSON report |
 | `src/android_cookbook/startup_baseline.py` | Load snapshots and check compatibility |
 | `src/android_cookbook/startup_regression.py` | Check sample quality, calculate deltas, and apply thresholds |
@@ -259,6 +265,7 @@ Build the fixture APK and prepare a dedicated emulator before running it.
 - [v0.5.4: Diagnose cold, warm, and hot launches](docs/recipes/v0.5.4-activity-launch-diagnostics.md)
 - [v0.5.5: Measure Android startup performance](docs/recipes/v0.5.5-startup-performance-analysis.md)
 - [v0.5.6: Compare Android startup benchmarks](docs/recipes/v0.5.6-startup-regression-analysis.md)
+- [v0.5.7: Measure time to full display](docs/recipes/v0.5.7-full-display-diagnostics.md)
 - [Roadmap](Roadmap.md)
 - [Commit checklist](CommitManual.md)
 

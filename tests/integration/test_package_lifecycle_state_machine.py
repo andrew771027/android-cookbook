@@ -16,6 +16,12 @@ from android_cookbook.package_manager import (
     uninstall_package,
 )
 
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.requires_android,
+    pytest.mark.destructive,
+]
+
 PACKAGE_NAME = "com.example.androidcookbook.fixture"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 APK_PATH = PROJECT_ROOT / "tests" / "fixtures" / "test-app" / "cookbook-test-app.apk"
@@ -141,9 +147,3 @@ class AndroidPackageLifecycleStateMachine(RuleBasedStateMachine):
 
 
 TestAndroidPackageLifecycleStateMachine = AndroidPackageLifecycleStateMachine.TestCase
-TestAndroidPackageLifecycleStateMachine = pytest.mark.integration(
-    TestAndroidPackageLifecycleStateMachine
-)
-TestAndroidPackageLifecycleStateMachine = pytest.mark.destructive(
-    TestAndroidPackageLifecycleStateMachine
-)

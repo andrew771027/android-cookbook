@@ -14,9 +14,9 @@ android {
 
         targetSdk = 36
 
-        versionCode = 6
+        versionCode = 7
 
-        versionName = "0.5.4"
+        versionName = "0.5.7"
 
     }
 }
