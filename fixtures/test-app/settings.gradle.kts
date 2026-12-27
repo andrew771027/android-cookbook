@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 rootProject.name = "AndroidCookbookFixture"
 
 include(":app")
+include(":macrobenchmark")

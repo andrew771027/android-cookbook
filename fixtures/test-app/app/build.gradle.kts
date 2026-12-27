@@ -16,7 +16,28 @@ android {
 
         versionCode = 7
 
-        versionName = "0.5.7"
+        versionName = "0.5.8"
 
     }
+
+    buildTypes {
+
+        create("benchmark") {
+
+            initWith(getByName("release"))
+
+            signingConfig =
+                signingConfigs.getByName("debug")
+
+            isDebuggable = false
+
+            matchingFallbacks += listOf("release")
+        }
+    }
+}
+
+dependencies {
+    implementation(
+        "androidx.profileinstaller:profileinstaller:1.4.1"
+    )
 }
