@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.application") version "9.1.1"
+    id("com.android.application") version "8.13.2"
 }
 
 android {

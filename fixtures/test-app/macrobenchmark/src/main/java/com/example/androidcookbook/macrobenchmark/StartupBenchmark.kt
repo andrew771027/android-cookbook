@@ -14,8 +14,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 
-@LargetTest
-@RuleWith(AndroidJUnit4::class)
+@LargeTest
+@RunWith(AndroidJUnit4::class)
 class StartupBenchmark {
 
     companion object {

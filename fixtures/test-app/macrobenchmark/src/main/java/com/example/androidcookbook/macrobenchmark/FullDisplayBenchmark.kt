@@ -23,7 +23,7 @@ class FullDisplayBenchmark {
 
     companion object {
 
-        private const val TARGET_PACKAGE = "com.example.androidcookbook.fixtrue"
+        private const val TARGET_PACKAGE = "com.example.androidcookbook.fixture"
 
         private const val TARGET_ACTIVITY = "$TARGET_PACKAGE.FullDisplayActivity"
 
@@ -35,16 +35,14 @@ class FullDisplayBenchmark {
     }
 
     @get:Rule
-    val benchmarkRule = MarcobenchmarkRule()
+    val benchmarkRule = MacrobenchmarkRule()
 
     @Test
-    fun asyncColdFull(){
+    fun asyncColdFull() {
 
         benchmarkFullDisplay(
-            benchmarkFullDisplay(
-                mode = "async",
-                delayMs = DELAY_MS,
-            )
+            mode = "async",
+            delayMs = DELAY_MS,
         )
     }
 
@@ -76,7 +74,7 @@ class FullDisplayBenchmark {
             setupBlock = {
                 pressHome()
             }
-        ){
+        ) {
 
             val intent = Intent().apply {
 
@@ -86,7 +84,7 @@ class FullDisplayBenchmark {
 
                 putExtra("cookbook_display_mode", mode)
 
-                putExtra("cookbook_display_ms", delayMs)
+                putExtra("cookbook_delay_ms", delayMs)
 
                 putExtra("cookbook_report_fully_drawn", true)
 
@@ -96,18 +94,18 @@ class FullDisplayBenchmark {
 
             val ready = device.wait(
 
-                Until.hasObject(By.pkg(TARGET_PACKAGE).text("Ready"),
+                Until.hasObject(By.pkg(TARGET_PACKAGE).text("Ready")),
 
                 READY_TIMEOUT_MS
             )
 
-            check(ready == True) {
+            check(ready == true) {
 
                 "FullDisplayActivity did not reach the Ready state"
 
             }
 
-            // Allow the final frame and fully frawn
+            // Allow the final frame and fully drawn
             // report to be captured before tracing ends.
             device.waitForIdle()
         }

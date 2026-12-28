@@ -6,8 +6,10 @@ __pycache__
 
 # Android fixture build output
 fixtures/test-app/.gradle/
+fixtures/test-app/.kotlin/
 fixtures/test-app/build/
 fixtures/test-app/app/build/
+fixtures/test-app/macrobenchmark/build/
 fixtures/test-app/local.properties
 
 # Generated test APK
@@ -16,6 +18,7 @@ tests/fixtures/test-app/*.apk
 # Generated benchmark artifacts
 artifacts/startup/
 artifacts/regression/
+artifacts/macrobenchmark/
 artifacts/full-displays/
 
 benchmarks/baselines
