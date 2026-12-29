@@ -50,7 +50,7 @@ def main() -> int:
 
     parser.add_argument(
         "--environment",
-        choices=["emulator", "pyhsical"],
+        choices=["emulator", "physical"],
         required=True,
     )
 
@@ -74,7 +74,7 @@ def main() -> int:
 
             report.append(
                 {
-                    "class_name": result.clas_name,
+                    "class_name": result.class_name,
                     "name": result.name,
                     "ttid": summarize(result.ttid),
                     "ttfd": summarize(result.ttfd),
@@ -91,7 +91,7 @@ def main() -> int:
             "benchmarks": report,
         }
 
-        args.output.partent.mkdir(
+        args.output.parent.mkdir(
             parents=True,
             exist_ok=True,
         )

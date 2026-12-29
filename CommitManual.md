@@ -7,8 +7,8 @@ Review release checks as applicable.
 
 - [ ] Review the diff for unintended changes.
 - [ ] Check that tests cover any behavior you changed.
-- [ ] Rebuild the fixture APK with `./scripts/build-test-apk.sh`. For v0.5.7, confirm
-  the APK is version `0.5.7` (`versionCode=7`) and exports `.FullDisplayActivity`.
+- [ ] Rebuild the fixture APK with `./scripts/build-test-apk.sh`. For v0.5.8, confirm
+  the APK is version `0.5.8` (`versionCode=7`) and exports `.FullDisplayActivity`.
   Process recovery still needs `pid` in the v0.5.2 `CookbookState` logs.
 - [ ] Prepare an online dedicated emulator and remove any existing fixture installation.
 - [ ] Run `make test_all` to execute the full unit and integration suites, including destructive tests.
@@ -86,6 +86,12 @@ with the rebuilt APK. Confirm that both initialization modes produce complete
 timings and that disabling reporting yields `missing_ttfd` and CLI exit code 2.
 Use `make test_host` for local checks without Android. Both `make test` and
 `make test_integration` exclude destructive tests.
+
+For v0.5.8, follow the [Macrobenchmark recipe](docs/recipes/v0.5.8-android-macrobenchmark.md).
+Check the merged benchmark manifest for shell profiling, then run the dry run
+and measured suite separately from pytest. Verify all seven methods, ten TTID
+samples per method, TTFD for both full display methods, and trace files.
+Record any missing outputs or AndroidX validation errors.
 
 Keep the emulator unlocked and avoid other automation during
 the run. Activity recreation tests also modify `accelerometer_rotation` and

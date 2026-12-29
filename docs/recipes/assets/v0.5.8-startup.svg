@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 361" width="920" height="361" font-family="Arial, sans-serif" fill="#172c43"><title>Time to initial display in milliseconds</title><rect width="100%" height="100%" fill="#f6f9fd" rx="12"/>
+<text x="24" y="35" text-anchor="start" font-size="22" font-weight="700">Time to initial display (ms)</text>
+<text x="895" y="34" text-anchor="end" font-size="15" font-weight="400">Line = min to max     •     Dot = median</text>
+<text x="282.0" y="73" text-anchor="middle" font-size="14" font-weight="400">0</text>
+<path d="M282.0 84 V341" stroke="#d6e0ea"/>
+<text x="385.0" y="73" text-anchor="middle" font-size="14" font-weight="400">500</text>
+<path d="M385.0 84 V341" stroke="#d6e0ea"/>
+<text x="488.0" y="73" text-anchor="middle" font-size="14" font-weight="400">1,000</text>
+<path d="M488.0 84 V341" stroke="#d6e0ea"/>
+<text x="591.0" y="73" text-anchor="middle" font-size="14" font-weight="400">1,500</text>
+<path d="M591.0 84 V341" stroke="#d6e0ea"/>
+<text x="694.0" y="73" text-anchor="middle" font-size="14" font-weight="400">2,000</text>
+<path d="M694.0 84 V341" stroke="#d6e0ea"/>
+<text x="797.0" y="73" text-anchor="middle" font-size="14" font-weight="400">2,500</text>
+<path d="M797.0 84 V341" stroke="#d6e0ea"/>
+<text x="895" y="73" text-anchor="end" font-size="14" font-weight="400">Median</text>
+<text x="24" y="115" text-anchor="start" font-size="16" font-weight="400">coldFull</text>
+<text x="895" y="115" text-anchor="end" font-size="17" font-weight="700">1,667</text>
+<path d="M596.98 109 H742.28" stroke="#1263ae" stroke-width="5" stroke-linecap="round"/><circle cx="625.41" cy="109" r="8" fill="#1263ae" stroke="white" stroke-width="2"/>
+<text x="24" y="163" text-anchor="start" font-size="16" font-weight="400">warmFull</text>
+<text x="895" y="163" text-anchor="end" font-size="17" font-weight="700">652</text>
+<path d="M355.85 157 H533.45" stroke="#1263ae" stroke-width="5" stroke-linecap="round"/><circle cx="416.34" cy="157" r="8" fill="#1263ae" stroke="white" stroke-width="2"/>
+<text x="24" y="211" text-anchor="start" font-size="16" font-weight="400">hotFull</text>
+<text x="895" y="211" text-anchor="end" font-size="17" font-weight="700">267</text>
+<path d="M322.58 205 H341.26" stroke="#1263ae" stroke-width="5" stroke-linecap="round"/><circle cx="337.05" cy="205" r="8" fill="#1263ae" stroke="white" stroke-width="2"/>
+<text x="24" y="259" text-anchor="start" font-size="16" font-weight="400">coldNone</text>
+<text x="895" y="259" text-anchor="end" font-size="17" font-weight="700">1,584</text>
+<path d="M560.85 253 H751.12" stroke="#1263ae" stroke-width="5" stroke-linecap="round"/><circle cx="608.24" cy="253" r="8" fill="#1263ae" stroke="white" stroke-width="2"/>
+<text x="24" y="307" text-anchor="start" font-size="16" font-weight="400">coldPartial</text>
+<text x="895" y="307" text-anchor="end" font-size="17" font-weight="700">1,653</text>
+<path d="M593.99 301 H659.54" stroke="#1263ae" stroke-width="5" stroke-linecap="round"/><circle cx="622.51" cy="301" r="8" fill="#1263ae" stroke="white" stroke-width="2"/>
+</svg>

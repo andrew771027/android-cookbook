@@ -2,9 +2,9 @@
 
 set -euo pipefail
 
-ROOT="$(cd "$dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-PROJECt="$ROOT/fixtures/test-app"
+PROJECT="$ROOT/fixtures/test-app"
 
 SERIAL="${ANDROID_SERIAL:?ANDROID_SERIAL is required}"
 
@@ -16,7 +16,7 @@ mkdir -p "$ROOT/artifacts/macrobenchmark"
 
 RUN_DIR="$(mktemp -d "$ROOT/artifacts/macrobenchmark/run-XXXXXXX")"
 
-OUTOUT_DIR="$PROJECT/marckobenchmark/build/outputs"
+OUTPUT_DIR="$PROJECT/macrobenchmark/build/outputs"
 
 ARGS=(
     ":macrobenchmark:connectedBenchmarkAndroidTest"
@@ -27,8 +27,7 @@ case "$MODE" in
     smoke)
 
         ARGS+=(
-            "-
-            Pandroid.testInstrumentationRunnerArgements.androidx.benchmark.dryRunMode.enable=True"
+            "-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.dryRunMode.enable=true"
         )
 
         ;;
@@ -50,7 +49,7 @@ esac
 #Require exactly one connected device.
 
 CONNECTED="$(adb devices | awk \
-    '$2  == "device" print($1)')"
+    '$2 == "device" { print $1 }')"
 
 
 if [[ "$CONNECTED" != "$SERIAL" ]]; then
@@ -103,11 +102,11 @@ set +e
 
 ./gradlew "${ARGS[@]}" | tee "$RUN_DIR/build.log"
 
-STATUS="${PIPESTATUS[0]}"
+STATUS=("${PIPESTATUS[@]}")
 
 set -e
 
-GRADLE_STAATUS="${STATUS[0]}"
+GRADLE_STATUS="${STATUS[0]}"
 
 TEE_STATUS="${STATUS[1]}"
 

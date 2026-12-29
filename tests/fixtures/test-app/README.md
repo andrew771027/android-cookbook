@@ -56,7 +56,7 @@ The [full display recipe](../../../docs/recipes/v0.5.7-full-display-diagnostics.
 launches `.FullDisplayActivity` explicitly. It logs readiness under `CookbookDisplay`
 and can call `reportFullyDrawn()` after the ready frame commits.
 
-The current fixture version is v0.5.7 (`versionCode=7`). Since v0.5.3, state logs append
+The current fixture version is v0.5.8 (`versionCode=7`). Since v0.5.3, state logs append
 `pid=<Process.myPid()>` while retaining the v0.5.2 marker. The process recovery parser
 requires this field; an older APK can install successfully and still cause state-event
 timeouts. Only `created` reports whether `savedInstanceState` was received.

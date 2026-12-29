@@ -5,7 +5,7 @@ covers device discovery, shell commands, system properties, package management,
 Activity Manager operations, Activity lifecycle observation, and rotation-driven Activity
 recreation, background process death, saved state recovery, and cold, warm, and hot
 launch diagnostics. You can repeat startup scenarios, export timing artifacts, and
-compare them offline against an approved baseline. In v0.5.7, you can also
+compare them offline against an approved baseline. You can also
 measure how long the app takes to show its first frame and report ready content.
 
 ## Before you begin
@@ -101,7 +101,7 @@ checks, thresholds, and exit codes.
 
 ## Measure time to full display
 
-With the v0.5.7 fixture installed on a dedicated emulator, compare the first frame
+With the v0.5.8 fixture installed on a dedicated emulator, compare the first frame
 with the point when the app reports ready content. The CLI force-stops the fixture
 and clears shared Logcat before each launch.
 
@@ -112,6 +112,18 @@ PYTHONPATH=src poetry run python examples/full_display_diagnostics.py \
 
 See [Full display diagnostics](docs/recipes/v0.5.7-full-display-diagnostics.md)
 for installation, blocking mode, and how to interpret missing timings.
+
+## Run Android Macrobenchmark (v0.5.8)
+
+With one unlocked API 31+ test device online, run the seven startup and
+full display cases in dry-run mode.
+
+```bash
+ANDROID_SERIAL=emulator-5554 make run_macrobenchmark
+```
+
+See [Android Macrobenchmark](docs/recipes/v0.5.8-android-macrobenchmark.md)
+for the target manifest check, measured runs, and offline JSON reports.
 
 ## Run tests
 
@@ -127,7 +139,8 @@ PYTHONPATH=src poetry run pytest
 ```
 
 Run `make test_host` to reproduce the [CI test job](.github/workflows/ci.yml).
-It includes unit tests and the offline startup regression CLI tests. The default
+It includes unit tests and offline CLI tests for startup regression and
+Macrobenchmark reports. The default
 `make test` also runs read-only Android checks.
 
 For device tests, keep only a dedicated emulator (API 31 or later) online.
@@ -199,6 +212,7 @@ The Makefile exports `ANDROID_SERIAL`, defaulting to `emulator-5554`. Override i
 | --- | --- |
 | `make run_startup_benchmark` | Measure 30 cold launches after 3 warm-up runs on the selected emulator |
 | `make run_startup_regression` | Prepare a cold baseline, build and install the candidate, then compare benchmark artifacts |
+| `make run_macrobenchmark` | Run the AndroidX Macrobenchmark dry run |
 | `make build_apk` | Build and copy the fixture APK |
 | `make init_android_serial` | Print the selected serial |
 | `make cleanup_apk` | Uninstall the fixture if present; leave an absent package alone |
@@ -266,6 +280,7 @@ Build the fixture APK and prepare a dedicated emulator before running any of the
 - [v0.5.5: Measure Android startup performance](docs/recipes/v0.5.5-startup-performance-analysis.md)
 - [v0.5.6: Compare Android startup benchmarks](docs/recipes/v0.5.6-startup-regression-analysis.md)
 - [v0.5.7: Measure time to full display](docs/recipes/v0.5.7-full-display-diagnostics.md)
+- [v0.5.8: Measure startup with Android Macrobenchmark](docs/recipes/v0.5.8-android-macrobenchmark.md)
 - [Roadmap](Roadmap.md)
 - [Commit checklist](CommitManual.md)
 

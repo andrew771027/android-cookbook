@@ -44,7 +44,7 @@ def write_benchmark(
     )
 
 
-def run_cli(source, output):
+def run_cli(source, output, *, environment="emulator"):
 
     return subprocess.run(
         [
@@ -56,7 +56,7 @@ def run_cli(source, output):
             "--iterations",
             "3",
             "--environment",
-            "emulator",
+            environment,
         ],
         cwd=PROJECT_ROOT,
         capture_output=True,
@@ -66,7 +66,8 @@ def run_cli(source, output):
     )
 
 
-def test_report_pipelin(tmp_path):
+@pytest.mark.parametrize("environment", ["emulator", "physical"])
+def test_report_pipeline(tmp_path, environment):
 
     source = tmp_path / "benchmarkData.json"
 
@@ -77,7 +78,7 @@ def test_report_pipelin(tmp_path):
         runs=[100, 200, 300],
     )
 
-    completed = run_cli(source, output)
+    completed = run_cli(source, output, environment=environment)
 
     assert completed.returncode == 0, completed.stderr
 
@@ -87,7 +88,7 @@ def test_report_pipelin(tmp_path):
 
     assert report["source"] == "androidx_macrobenchmark"
 
-    assert report["environment"] == "emulator"
+    assert report["environment"] == environment
 
     result = report["benchmarks"][0]
 
@@ -120,12 +121,12 @@ def test_full_display_requires_ttfd(tmp_path):
 
     source = tmp_path / "benchmarkData.json"
 
-    output = tmp_path = "summary.json"
+    output = tmp_path / "summary.json"
 
     write_benchmark(
         source,
         runs=[100, 200, 300],
-        class_name="example.FillDisplayBenchmark",
+        class_name="example.FullDisplayBenchmark",
     )
 
     completed = run_cli(source, output)
@@ -147,7 +148,7 @@ def test_full_display_report(tmp_path):
         source,
         runs=[100, 200, 300],
         ttfd_runs=[500, 600, 700],
-        class_name="example.FillDisplayBenchmark",
+        class_name="example.FullDisplayBenchmark",
     )
 
     completed = run_cli(source, output)

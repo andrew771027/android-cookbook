@@ -32,7 +32,8 @@ startup_benchmark = PYTHONPATH=src poetry run python3 examples/startup_benchmark
 	test_all_integration \
 	test_all \
 	run_startup_benchmark \
-	run_startup_regression
+	run_startup_regression \
+	run_macrobenchmark
 
 exec_device_info:
 	@PYTHONPATH=src poetry run python3 -m android_cookbook.device_info
@@ -87,6 +88,9 @@ test_all:
 
 run_startup_benchmark:
 	@$(startup_benchmark)
+
+run_macrobenchmark:
+	bash ./scripts/run-macrobenchmark.sh
 
 # 先確認參考 Activity 可啟動，再量測並補齊缺少的基準檔。
 # 若參考 Activity 不存在，需有完整的既有基準才能繼續。

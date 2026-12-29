@@ -113,7 +113,7 @@ def parse_benchmark_results(
 
         class_name = benchmark.get("className")
 
-        metrics = benchmark.get("metricss")
+        metrics = benchmark.get("metrics")
 
         if (
             not isinstance(name, str)
@@ -144,7 +144,7 @@ def parse_benchmark_results(
 
             ttfd = parse_metric(
                 TTFD_METRIC,
-                metrics[TTID_METRIC],
+                metrics[TTFD_METRIC],
             )
 
         results.append(

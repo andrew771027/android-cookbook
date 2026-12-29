@@ -161,7 +161,7 @@ def test_incomplete_ttfd_samples():
             ttid_runs=[100, 200, 300],
             ttfd_runs=[500, 600],
         )
-    )
+    )[0]
 
     with pytest.raises(BenchmarkResultError, match="unexpected TTFD count"):
 
