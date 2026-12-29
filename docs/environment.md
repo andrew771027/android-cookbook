@@ -146,7 +146,7 @@ make cleanup_apk
 make test_destructive
 ```
 
-Activity tests require the current v0.5.7 fixture APK. Its lifecycle marker remains
+Activity tests require the current v0.5.8 fixture APK. Its lifecycle marker remains
 `android-cookbook-v0.5.1`; state logs retain `android-cookbook-v0.5.2` and now include `pid`.
 After changing the Java source,
 run `./scripts/build-test-apk.sh` to refresh the APK that pytest installs; `installDebug`
@@ -175,7 +175,7 @@ tests skip if their process-survival preconditions are unavailable; a skip is in
 commit verification. See [Activity launch diagnostics](recipes/v0.5.4-activity-launch-diagnostics.md)
 for commands and current validation limitations.
 
-To run the startup benchmark, install the v0.5.7 fixture APK on
+To run the startup benchmark, install the v0.5.8 fixture APK on
 an unlocked, dedicated emulator. The benchmark uses the existing Python and
 ADB setup. It clears shared Logcat and leaves the fixture installed after the
 run. Use `make cleanup_apk` with the same `ANDROID_SERIAL` before running the
@@ -214,9 +214,19 @@ replaces the default filter. For example, `-m integration` includes destructive
 tests. See the [Make targets](../README.md#before-committing) for other selections.
 
 For [full display diagnostics](recipes/v0.5.7-full-display-diagnostics.md),
-use a dedicated, unlocked emulator with hardware acceleration. Build the v0.5.7
+use a dedicated, unlocked emulator with hardware acceleration. Build the v0.5.8
 APK and install it for manual CLI runs. Integration tests install it themselves.
 The CLI clears shared Logcat, so run one experiment at a time.
+
+### Android Macrobenchmark
+
+Use the fixture build tools above and one unlocked API 31+ device. The Gradle
+wrapper resolves Kotlin, AndroidX Macrobenchmark 1.4.1, and UI Automator.
+Set `ANDROID_SERIAL` to the only online serial. Make defaults to `emulator-5554`.
+Run `make run_macrobenchmark` for a dry run. See the
+[Macrobenchmark recipe](recipes/v0.5.8-android-macrobenchmark.md) for the
+manifest check and measured runs. The Python report needs only a saved
+AndroidX JSON file and the host environment.
 
 ## 6. Verify before committing
 

@@ -402,14 +402,31 @@ timeouts in `LifecycleError`. Launch diagnostics have 30-second launch and 10-se
 PID timeouts as described above. Other ADB wrappers have no timeout. The JSON commands have no option for choosing a serial;
 the Python helpers accept one explicitly.
 
+## Android Macrobenchmark
+
+The [Macrobenchmark runner](../scripts/run-macrobenchmark.sh) selects a
+device and invokes Gradle's `:macrobenchmark:connectedBenchmarkAndroidTest`.
+The self-instrumenting Kotlin test APK drives the separate `:app` target.
+`StartupBenchmark` launches the default Activity. `FullDisplayBenchmark`
+launches the readiness fixture explicitly. Both use `StartupTimingMetric`.
+
+The runner archives Gradle outputs under `artifacts/macrobenchmark/`.
+`macrobenchmark_results.py` parses AndroidX metric samples and validates
+iteration counts. The [report CLI](../examples/macrobenchmark_report.py)
+decides which classes require TTFD and writes a schema version 1 summary
+with source `androidx_macrobenchmark`. This workflow runs independently
+of the ADB benchmark and regression pipeline.
+
 ## Tests
 
 CI runs `make test_host`, which includes the unit suite and offline regression
-CLI tests. Device tests carry `requires_android`. Tests that modify the emulator
+and Macrobenchmark CLI tests. Device tests carry `requires_android`. Tests that modify the emulator
 also carry `destructive` and require explicit selection.
 
 | Test file | Checks |
 | --- | --- |
+| `tests/unit/test_macrobenchmark_results.py` | Sample validation, medians, duplicates, and missing metrics |
+| `tests/integration/test_macrobenchmark_report.py` | Synthetic JSON, report fields, exit codes, and missing TTFD |
 | `tests/unit/test_display_duration_properties.py` | Generated durations and millisecond round trips |
 | `tests/unit/test_full_display_diagnostics.py` | API 36 log variants, duplicate events, timing status, launch arguments, and polling deadlines |
 | `tests/integration/test_full_dispaly_diagnostics.py` | Blocking and async launches, readiness events, and disabled reporting |
@@ -443,7 +460,7 @@ also carry `destructive` and require explicit selection.
 | `tests/integration/test_properties.py` | Model, SDK, Android version, property listing, and collected report |
 
 Integration tests carry the `integration` marker, including the offline regression
-CLI tests. The shared `android_serial` fixture
+and Macrobenchmark CLI tests. The shared `android_serial` fixture
 requires `ANDROID_SERIAL` to select an `emulator-*` serial whose `adb get-state` returns
 `device`. This applies to fixture-based destructive tests and to the read-only SDK,
 shell, properties, and package manager tests. Device discovery checks for any online

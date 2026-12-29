@@ -133,6 +133,9 @@ public class FullDisplayActivity extends Activity {
 
         // 通知Android完整畫面準備完成
         reportFullyDrawn();
+
+        // Macrobenchmark needs a frame ending after the report, even on a static screen.
+        content.invalidate();
     }
 
     // 清除尚未執行的Callback

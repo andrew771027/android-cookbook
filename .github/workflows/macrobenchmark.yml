@@ -1,0 +1,44 @@
+name: Android Macrobenchmark
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-macrobenchmark
+  cancel-in-progress: false
+
+jobs:
+
+  benchmark:
+
+    runs-on:
+      - self-hosted
+      - android-benchmark
+
+    timeout-minutes: 60
+
+    env:
+      ANDROID_SERIAL: emulator-5554
+
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - name: Verify Android Environment
+        run: |
+          adb devices -l
+          java -version
+          adb -s "$ANDROID_SERIAL" shell \
+            getprop sys.boot_completed
+
+      - name: Run Macrobenchmark
+        run: |
+          bash scripts/run-macrobenchmark.sh benchmark
+
+      - name: Upload Benchmark Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macrobenchmark-results
+          path: artifacts/macrobenchmark/
+          retention-days: 14
