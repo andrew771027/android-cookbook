@@ -152,7 +152,7 @@ def test_full_display_report(tmp_path):
 
     completed = run_cli(source, output)
 
-    assert completed.retruncode == 0
+    assert completed.returncode == 0
 
     report = json.loads(output.read_text(encoding="utf-8"))
 
